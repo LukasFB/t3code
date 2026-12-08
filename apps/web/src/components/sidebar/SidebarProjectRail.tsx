@@ -318,12 +318,14 @@ export function SidebarProjectRail(props: {
                 {(item: (typeof items)[number], index: number) => {
                   const { value, label, project } = item;
                   const selected = selectedRows[index] === true;
-                  const fill = cn(
+                  const selectionMarker = cn(
                     selected && [
-                      "relative [&>[role=option]]:rounded-[inherit] light:before:pointer-events-none light:before:absolute light:before:inset-0 light:before:rounded-[inherit] light:before:border-x light:before:border-sidebar-border/70",
-                      props.paused ? "bg-sidebar-row-selected" : "bg-sidebar-row-active",
-                      !selectedRows[index - 1] && "rounded-t-md light:before:border-t",
-                      !selectedRows[index + 1] && "rounded-b-md light:before:border-b",
+                      "relative after:pointer-events-none after:absolute after:inset-y-0 after:-left-1 after:w-[10px]",
+                      props.paused
+                        ? "after:bg-sidebar-foreground/20"
+                        : "after:bg-sidebar-foreground/40",
+                      !selectedRows[index - 1] && "after:rounded-tr-sm",
+                      !selectedRows[index + 1] && "after:rounded-br-sm",
                     ],
                   );
                   const row = (
@@ -403,11 +405,11 @@ export function SidebarProjectRail(props: {
                     </ComboboxItem>
                   );
                   return project ? (
-                    <SortableProjectIcon key={value} id={value} className={fill}>
+                    <SortableProjectIcon key={value} id={value} className={selectionMarker}>
                       {row}
                     </SortableProjectIcon>
                   ) : (
-                    <div key={value} className={fill}>
+                    <div key={value} className={selectionMarker}>
                       {row}
                     </div>
                   );
