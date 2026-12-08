@@ -135,6 +135,8 @@ export function SidebarProjectRail(props: {
     query,
     matches: (item, term) => filter.contains(item, term, (x) => x.label),
   });
+  const selectedKeys = new Set(props.selection ?? ["all"]);
+  const selectedRows = filtered.map((item) => selectedKeys.has(item.value));
   const keys = filtered.flatMap((item) => (item.project ? [item.value] : []));
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const close = () => {
@@ -312,16 +314,16 @@ export function SidebarProjectRail(props: {
           >
             <SortableContext items={keys} strategy={verticalListSortingStrategy}>
               <ComboboxListVirtualized aria-label={gt`Projects`} aria-multiselectable>
-                {(item: (typeof items)[number]) => {
+                {(item: (typeof items)[number], index: number) => {
                   const { value, label, project } = item;
-                  const selected = project
-                    ? props.selection?.includes(value) === true
-                    : value === "all" && props.selection === null;
+                  const selected = selectedRows[index] === true;
                   const fill = cn(
-                    "rounded-md",
-                    selected && "light:ring-1 light:ring-inset light:ring-sidebar-border/70",
-                    selected &&
-                      (props.paused ? "bg-sidebar-row-selected" : "bg-sidebar-row-active"),
+                    selected && [
+                      "relative [&>[role=option]]:rounded-[inherit] light:before:pointer-events-none light:before:absolute light:before:inset-0 light:before:rounded-[inherit] light:before:border-x light:before:border-sidebar-border/70",
+                      props.paused ? "bg-sidebar-row-selected" : "bg-sidebar-row-active",
+                      !selectedRows[index - 1] && "rounded-t-md light:before:border-t",
+                      !selectedRows[index + 1] && "rounded-b-md light:before:border-b",
+                    ],
                   );
                   const row = (
                     <ComboboxItem
