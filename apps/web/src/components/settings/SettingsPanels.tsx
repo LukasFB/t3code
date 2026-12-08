@@ -515,6 +515,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(theme !== "system" ? [gt`Theme`] : []),
     ...(!followSystem ? [gt`Follow system`] : []),
     ...(themeHalves !== null ? [gt`Theme mix`] : []),
+    ...(settings.censorProjectAndThreadNames ? [gt`Blur project names and thread titles`] : []),
     ...(settings.appearanceContrast !== DEFAULT_UNIFIED_SETTINGS.appearanceContrast
       ? [gt`Contrast`]
       : []),
@@ -725,6 +726,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       return;
     }
     updateSettings({
+      censorProjectAndThreadNames: DEFAULT_UNIFIED_SETTINGS.censorProjectAndThreadNames,
       appearanceContrast: DEFAULT_UNIFIED_SETTINGS.appearanceContrast,
       diffColorScheme: DEFAULT_UNIFIED_SETTINGS.diffColorScheme,
       chatWidth: DEFAULT_UNIFIED_SETTINGS.chatWidth,

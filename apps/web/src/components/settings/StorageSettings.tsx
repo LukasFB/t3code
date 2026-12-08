@@ -373,7 +373,7 @@ function CleanupResults({
                       <span>
                         <T>Thread</T>
                       </span>
-                      <span>{entry.threadTitle}</span>
+                      <span data-private-name>{entry.threadTitle}</span>
                     </>
                   )}
                 </span>

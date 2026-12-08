@@ -346,7 +346,12 @@ export function SidebarProjectRail(props: {
                       </span>
                       {expanded ? (
                         <>
-                          <span className="min-w-0 truncate text-sm">{label}</span>
+                          <span
+                            data-private-name={project ? true : undefined}
+                            className="min-w-0 truncate text-sm"
+                          >
+                            {label}
+                          </span>
                           {project && props.showEnvironments ? (
                             <ProjectEnvironmentBadge
                               group={project}

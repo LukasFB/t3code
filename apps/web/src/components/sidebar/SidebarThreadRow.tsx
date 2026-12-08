@@ -776,6 +776,7 @@ function ThreadRenameInput(props: {
   };
   return (
     <input
+      data-private-name
       autoFocus
       value={props.title}
       dir="auto"
@@ -1290,6 +1291,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       : "text-secondary-label/70",
               ),
       )}
+      data-private-name
       dir={textDirection(thread.title)}
     >
       {thread.title}
@@ -2481,7 +2483,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                     : "text-foreground",
               )}
             >
-              {thread.title}
+              <span data-private-name>{thread.title}</span>
               {isRegeneratingTitle ? (
                 <ActivityShimmerOverlay className="truncate">{thread.title}</ActivityShimmerOverlay>
               ) : null}

@@ -377,6 +377,12 @@ const SETTINGS_SEARCH_ITEMS = [
     targetId: "appearance",
   },
   {
+    id: "censor-project-and-thread-names",
+    title: msg("Blur project names and thread titles"),
+    to: "/settings/appearance",
+    searchTerms: [msg("privacy censor screen sharing")],
+  },
+  {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
     id: "setting-appearance-contrast",
     title: msg("Contrast"),

@@ -177,6 +177,19 @@ export function AppearanceSettingsPanel() {
 
       <SettingsSection id="appearance-interface" title={gt`Interface`}>
         <SettingsRow
+          {...searchableSetting("censor-project-and-thread-names")}
+          description={gt`Hide these names on this device while sharing your screen.`}
+          control={
+            <Switch
+              aria-label={gt`Blur project names and thread titles`}
+              checked={settings.censorProjectAndThreadNames}
+              onCheckedChange={(checked) =>
+                updateSettings({ censorProjectAndThreadNames: checked })
+              }
+            />
+          }
+        />
+        <SettingsRow
           {...searchableSetting("setting-appearance-contrast")}
           description={gt`Adjust the contrast of colors and borders across the interface.`}
           resetAction={

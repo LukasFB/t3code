@@ -69,7 +69,11 @@ export function ThreadCommandSubtitle(props: {
           {projectLabel && props.project ? (
             <ProjectFavicon project={props.project} className="size-3 shrink-0" />
           ) : null}
-          {projectLabel ? <span className="min-w-0 truncate">{projectLabel}</span> : null}
+          {projectLabel ? (
+            <span data-private-name className="min-w-0 truncate">
+              {projectLabel}
+            </span>
+          ) : null}
           {projectLabel && environmentLabel ? <CommandPaletteMetaDot /> : null}
           {environmentLabel ? <span className="shrink-0">{environmentLabel}</span> : null}
         </span>

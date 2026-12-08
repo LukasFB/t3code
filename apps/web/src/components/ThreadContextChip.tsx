@@ -72,7 +72,9 @@ export function ThreadContextChip(props: {
             ) : (
               <MessagesSquareIcon />
             )}
-            <ContextChipLabel>{title}</ContextChipLabel>
+            <ContextChipLabel>
+              <span data-private-name>{title}</span>
+            </ContextChipLabel>
           </ContextChip>
         }
       />
