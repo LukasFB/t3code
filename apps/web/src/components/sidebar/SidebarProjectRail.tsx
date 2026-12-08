@@ -349,7 +349,10 @@ export function SidebarProjectRail(props: {
                           <ProjectFavicon
                             project={project}
                             fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
-                            className="size-8"
+                            className={cn(
+                              "size-8",
+                              props.selection !== null && !selected && "opacity-70",
+                            )}
                           />
                         ) : value === "all" ? (
                           <FolderIcon className="size-5" />
