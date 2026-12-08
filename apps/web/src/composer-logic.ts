@@ -117,7 +117,9 @@ export function composerSubmissionIntentForKey(input: {
     !event.altKey &&
     (command === null ||
       command === "composer.sendAlternate" ||
-      command === "composer.sendBackground")
+      command === "composer.sendBackground" ||
+      command === "composer.sendAndNewThread" ||
+      command === "composer.sendAndNextThread")
   ) {
     if (!event.ctrlKey && !event.metaKey) return "standard";
     const mac = isMacPlatform(

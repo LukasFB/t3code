@@ -7462,7 +7462,11 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           : parsed.files;
       const ranges = yield* resolveReviewSubmodules(
         range,
-        files.flatMap((file) => (file.previousPath === null ? [file.path] : [])),
+        files.flatMap((file) =>
+          file.previousPath === null && parsed.rawByPath.get(file.path)?.newMode === "160000"
+            ? [file.path]
+            : [],
+        ),
       );
       // A submodule git cannot diff, such as one missing a commit, stays a pointer change.
       const submodules = yield* Effect.forEach(ranges, (submodule) =>

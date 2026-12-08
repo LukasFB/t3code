@@ -3912,7 +3912,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
     );
 
     it.effect(
-      "omits fingerprints for worktree gitlinks while retaining OID fingerprints for commit-to-commit gitlinks",
+      "omits worktree fingerprints and retains commit OIDs for gitlinks without a registered submodule",
       () =>
         withGitFileProtocol(
           Effect.gen(function* () {
@@ -3937,6 +3937,14 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             yield* git(subPath, ["commit", "-m", "Submodule v2"]);
             const newSubSha = yield* git(subPath, ["rev-parse", "HEAD"]);
 
+            // Unregistered gitlinks stay as pointers in the review. Registered checkouts expand into files.
+            yield* git(cwd, [
+              "config",
+              "--file",
+              ".gitmodules",
+              "--remove-section",
+              "submodule.sub",
+            ]);
             // Stage the bumped gitlink, then dirty the submodule so `git diff --raw HEAD` emits a
             // non-zero submodule OID even though the patch carries a `-dirty` suffix.
             yield* git(cwd, ["add", "sub"]);
