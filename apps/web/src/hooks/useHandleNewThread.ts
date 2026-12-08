@@ -276,7 +276,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       : scopedProjectKey(projectRef);
     const { sidebarProjectFilterPaused, sidebarProjectScopeKeys, setSidebarProjectScopeKeys } =
       useUiStateStore.getState();
-    if (!sidebarProjectFilterPaused && sidebarProjectScopeKeys.length > 0 && project) {
+    if (!sidebarProjectFilterPaused && sidebarProjectScopeKeys !== null && project) {
       const groups = buildSidebarProjectSnapshots({
         primaryEnvironmentId: null,
         resolveEnvironmentLabel: () => null,
@@ -299,7 +299,11 @@ export function createNewThreadHandler(router: AnyRouter) {
         settings: projectGroupingSettings,
         canClearMissingScope: true,
       });
-      if (targetGroup && activeKeys.length > 0 && !activeKeys.includes(targetGroup.projectKey)) {
+      if (
+        targetGroup &&
+        (sidebarProjectScopeKeys.length === 0 || activeKeys.length > 0) &&
+        !activeKeys.includes(targetGroup.projectKey)
+      ) {
         setSidebarProjectScopeKeys([...sidebarProjectScopeKeys, targetGroup.projectKey]);
       }
     }

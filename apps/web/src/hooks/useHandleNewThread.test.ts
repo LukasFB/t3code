@@ -66,7 +66,7 @@ const testState = vi.hoisted(() => {
   };
 
   return {
-    sidebarProjectScopeKeys: [] as string[],
+    sidebarProjectScopeKeys: null as string[] | null,
     completeProjectFileRead: (value: ProjectFile) => completeProjectFileRead(value),
     discoverBranch(branch: string) {
       draftSession = { ...draftSession, branch };
@@ -113,7 +113,7 @@ const testState = vi.hoisted(() => {
         startFromOrigin: false,
       },
     ) {
-      testState.sidebarProjectScopeKeys = [];
+      testState.sidebarProjectScopeKeys = null;
       storedDraft = nextStoredDraft;
       openDraftRoute = null;
       openDraftGroup = undefined;
@@ -321,7 +321,8 @@ describe.each([
   it.each([
     { selected: ["first", "second"], expected: ["first", "second", "remote-project"] },
     { selected: ["remote-project", "first"], expected: ["remote-project", "first"] },
-    { selected: [], expected: [] },
+    { selected: null, expected: null },
+    { selected: [], expected: ["remote-project"] },
     { selected: ["removed"], expected: ["removed"] },
   ])("opens a draft with project filter $selected", async ({ selected, expected }) => {
     testState.reset(draft);

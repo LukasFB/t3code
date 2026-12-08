@@ -33,7 +33,7 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 
 ## Sidebar layout and organization
 
-On web and desktop, click a project icon at the left of the thread list to filter it. Hold Shift while clicking to add or remove a project. The rail shows projects with threads in Active, Working, or Snoozed. Hover over the icons and start typing to search all available projects, including ones with no threads in those sections. Drag an icon to change its position on this device. The filter button at the bottom pauses the filter and restores the same selection when you click it again.
+On web and desktop, click a project icon at the left of the thread list to filter it. Hold Shift while clicking to add or remove a project. Right-click a project to remove it from the current filter. From **All projects**, this selects every other available project. Choose **All projects** to reset the filter. The rail shows projects with threads in Active, Working, or Snoozed. Hover over the icons and start typing to search all available projects, including ones with no threads in those sections. Drag an icon to change its position on this device. The filter button at the bottom pauses the filter and restores the same selection when you click it again.
 
 - **Resize or hide** (web/desktop): Drag the sidebar's right edge past its minimum width to hide it; hover the left window edge and click or drag the handle to bring it back.
 - **Drop files onto a thread** (web/desktop): Drag files from your computer onto any thread row to open it and attach them to its composer.

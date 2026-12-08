@@ -1110,7 +1110,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
 
   // A selection made under one scope can hold threads the next scope hides.
   // The viewport outlives the scope and does not anchor, so a new list starts at the top.
-  const setProjectScopeKeys = (keys: readonly string[]) => {
+  const setProjectScopeKeys = (keys: readonly string[] | null) => {
     clearSelection();
     setPersistedProjectScopeKeys(keys);
     scrollSidebarToTop(sidebarContentRef.current);
@@ -1131,15 +1131,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   const chosenProjectScopeKeys = resolveSidebarProjectScopeKeys({
     groups: projectGroups,
-    keys: persistedProjectScopeKeys,
+    keys: persistedProjectScopeKeys ?? [],
     settings: projectGroupingSettings,
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
   }).filter((key) => !archivedProjectKeys.has(key));
+  const emptySelection = persistedProjectScopeKeys?.length === 0;
+  const selectedProjectKeys =
+    chosenProjectScopeKeys.length > 0 || emptySelection ? chosenProjectScopeKeys : null;
   const chosenProjectGroups = filterPaused
     ? []
     : scopeGroups.filter((project) => chosenProjectScopeKeys.includes(project.projectKey));
   const chosenScopeProjectKeys =
-    chosenProjectGroups.length === 0
+    filterPaused || (chosenProjectGroups.length === 0 && !emptySelection)
       ? null
       : new Set(
           chosenProjectGroups.flatMap((project) =>
@@ -1194,11 +1197,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         ? threads.find((candidate) => threadShellKey(candidate) === key)
         : undefined,
   });
-  const projectScopeKeys = revealWidensScope || filterPaused ? [] : chosenProjectScopeKeys;
+  const projectScopeKeys = revealWidensScope || filterPaused ? null : selectedProjectKeys;
   const filterByProject = useStableCallback((key: string) =>
-    setProjectScopeKeys(projectScopeKeys.length === 1 && projectScopeKeys[0] === key ? [] : [key]),
+    setProjectScopeKeys(
+      projectScopeKeys?.length === 1 && projectScopeKeys[0] === key ? null : [key],
+    ),
   );
-  const projectScopeKey = projectScopeKeys.length === 0 ? null : projectScopeKeys.join("\n");
+  const projectScopeKey = projectScopeKeys?.join("\n") ?? null;
   // The widened scope outlives the reveal, so it is written back to the persisted
   // scope. Route changes arrive from history, links and the palette, and only this
   // component holds the project groups that decide a widening, so no single
@@ -1207,7 +1212,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   useEffect(() => {
     if (!revealWidensScope) return;
     clearSelection();
-    setPersistedProjectScopeKeys([]);
+    setPersistedProjectScopeKeys(null);
   }, [clearSelection, revealWidensScope, setPersistedProjectScopeKeys]);
   const revealActiveRow = useActiveRowReveal(routeReveal, routeRevealKey, routeKeyInPlace);
   const [departingThreadKey, setDepartingThreadKey] = useState<string | null>(null);
@@ -1232,7 +1237,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         )
       : undefined;
   const threadSearch = useThreadSearch(connectedEnvironmentIds, threadSearchQuery, {
-    ...(scopedProjectGroups.length === 0
+    ...(scopedProjectKeys === null
       ? {}
       : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
     ...(searchEnvironmentLabels === undefined
@@ -1367,7 +1372,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeRowThreadKey,
     departingThreadKey,
     folderGroups: boringSidebarEnabled
-      ? scopedProjectGroups.length === 0
+      ? scopedProjectKeys === null
         ? // An archived project keeps a folder for its active threads, below the rest.
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
         : scopedProjectGroups
@@ -3027,7 +3032,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 threadProjectGroup && !threadProjectGroup.archived
                   ? {
                       label: threadProjectGroup.displayName,
-                      isActive: projectScopeKeys.includes(threadProjectGroup.projectKey),
+                      isActive: projectScopeKeys?.includes(threadProjectGroup.projectKey) === true,
                     }
                   : null,
               isPinned,
@@ -3097,8 +3102,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "filter-by-project":
             if (threadProjectGroup) {
               setProjectScopeKeys(
-                projectScopeKeys.includes(threadProjectGroup.projectKey)
-                  ? []
+                projectScopeKeys?.includes(threadProjectGroup.projectKey) === true
+                  ? null
                   : [threadProjectGroup.projectKey],
               );
             }
@@ -3429,7 +3434,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           <SidebarProjectRail
             projects={scopeGroups}
             listedProjectKeys={railProjectKeys}
-            selection={revealWidensScope ? [] : chosenProjectScopeKeys}
+            selection={revealWidensScope ? null : selectedProjectKeys}
             paused={filterPaused}
             keybindings={keybindings}
             showEnvironments={showProjectEnvironments}
@@ -3578,20 +3583,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       <T>Add project</T>
                     </button>
                   </>
-                ) : scopedProjectGroups.length > 0 ? (
+                ) : scopedProjectKeys !== null ? (
                   <>
                     <span>
-                      {settledCount > 0
-                        ? scopedProjectGroups.length > 1
-                          ? gt`No active threads in these projects`
-                          : gt`No active threads in ${{ project: scopedProjectGroups[0]!.displayName }}`
-                        : scopedProjectGroups.length > 1
-                          ? gt`No threads in these projects yet`
-                          : gt`No threads in ${{ project: scopedProjectGroups[0]!.displayName }} yet`}
+                      {scopedProjectGroups.length === 0
+                        ? gt`Select a project`
+                        : settledCount > 0
+                          ? scopedProjectGroups.length > 1
+                            ? gt`No active threads in these projects`
+                            : gt`No active threads in ${{ project: scopedProjectGroups[0]!.displayName }}`
+                          : scopedProjectGroups.length > 1
+                            ? gt`No threads in these projects yet`
+                            : gt`No threads in ${{ project: scopedProjectGroups[0]!.displayName }} yet`}
                     </span>
                     <button
                       type="button"
-                      onClick={() => setProjectScopeKeys([])}
+                      onClick={() => setProjectScopeKeys(null)}
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
                     >
                       <T>Show all projects</T>

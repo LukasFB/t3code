@@ -13,7 +13,6 @@ import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
 import {
-  CheckIcon,
   FolderIcon,
   FolderPlusIcon,
   FunnelIcon,
@@ -51,7 +50,15 @@ import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
 const RailOrder = Schema.Array(Schema.String);
 const defaultOrder: readonly string[] = [];
 
-function SortableProjectIcon({ id, children }: { id: string; children: ReactNode }) {
+function SortableProjectIcon({
+  id,
+  children,
+  className,
+}: {
+  id: string;
+  children: ReactNode;
+  className?: string;
+}) {
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id });
   return (
     <div
@@ -62,7 +69,11 @@ function SortableProjectIcon({ id, children }: { id: string; children: ReactNode
         }
       }}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn("touch-pan-y", isDragging && "relative z-10 rounded-md bg-sidebar shadow-md")}
+      className={cn(
+        "touch-pan-y",
+        className,
+        isDragging && "relative z-10 rounded-md bg-sidebar shadow-md",
+      )}
     >
       {children}
     </div>
@@ -72,11 +83,11 @@ function SortableProjectIcon({ id, children }: { id: string; children: ReactNode
 export function SidebarProjectRail(props: {
   projects: readonly SidebarProjectSnapshot[];
   listedProjectKeys: ReadonlySet<string>;
-  selection: readonly string[];
+  selection: readonly string[] | null;
   paused: boolean;
   showEnvironments: boolean;
   keybindings: ResolvedKeybindingsConfig;
-  onSelect: (keys: readonly string[]) => void;
+  onSelect: (keys: readonly string[] | null) => void;
   onToggle: () => void;
   onOpenSettings: (project: SidebarProjectSnapshot) => void;
   onAdd: () => void;
@@ -144,17 +155,23 @@ export function SidebarProjectRail(props: {
       close();
       props.onAdd();
     } else if (value === "all") {
-      props.onSelect([]);
+      props.onSelect(null);
     } else if (shift) {
-      props.onSelect(
-        props.selection.includes(value)
-          ? props.selection.filter((key) => key !== value)
-          : [...props.selection, value],
-      );
+      const selection = props.selection ?? [];
+      const next = selection.includes(value)
+        ? selection.filter((key) => key !== value)
+        : [...selection, value];
+      props.onSelect(next.length ? next : null);
     } else {
       setQuery("");
       props.onSelect([value]);
     }
+  };
+  const excludeProject = (key: string) => {
+    const selection = props.paused ? null : props.selection;
+    if (selection !== null && !selection.includes(key)) return;
+    const activeKeys = selection ?? props.projects.map((project) => project.projectKey);
+    props.onSelect(activeKeys.filter((activeKey) => activeKey !== key));
   };
   const settings = (project: SidebarProjectSnapshot) => {
     suppressSelection.current = true;
@@ -298,8 +315,14 @@ export function SidebarProjectRail(props: {
                 {(item: (typeof items)[number]) => {
                   const { value, label, project } = item;
                   const selected = project
-                    ? props.selection.includes(value)
-                    : value === "all" && props.selection.length === 0;
+                    ? props.selection?.includes(value) === true
+                    : value === "all" && props.selection === null;
+                  const fill = cn(
+                    "rounded-md",
+                    selected && "light:ring-1 light:ring-inset light:ring-sidebar-border/70",
+                    selected &&
+                      (props.paused ? "bg-sidebar-row-selected" : "bg-sidebar-row-active"),
+                  );
                   const row = (
                     <ComboboxItem
                       key={value}
@@ -311,11 +334,12 @@ export function SidebarProjectRail(props: {
                       onContextMenu={(event) => {
                         event.preventDefault();
                         event.stopPropagation();
-                        if (project) settings(project);
-                        else if (value === "all") props.onSelect([]);
+                        suppressSelection.current = true;
+                        if (project) excludeProject(project.projectKey);
+                        else if (value === "all") props.onSelect(null);
                       }}
                     >
-                      <span className="relative grid size-8 shrink-0 scale-80 place-items-center">
+                      <span className="grid size-8 shrink-0 scale-80 place-items-center">
                         {project ? (
                           <ProjectFavicon
                             project={project}
@@ -327,22 +351,6 @@ export function SidebarProjectRail(props: {
                         ) : (
                           <FolderPlusIcon className="size-5" />
                         )}
-                        {selected ? (
-                          <span
-                            className={cn(
-                              "pointer-events-none absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full ring-2 ring-sidebar",
-                              props.paused
-                                ? "bg-muted text-muted-foreground"
-                                : "bg-primary text-primary-foreground",
-                            )}
-                          >
-                            <CheckIcon
-                              aria-hidden
-                              className="size-2.5 text-inherit"
-                              strokeWidth={4}
-                            />
-                          </span>
-                        ) : null}
                       </span>
                       {expanded ? (
                         <>
@@ -392,11 +400,13 @@ export function SidebarProjectRail(props: {
                     </ComboboxItem>
                   );
                   return project ? (
-                    <SortableProjectIcon key={value} id={value}>
+                    <SortableProjectIcon key={value} id={value} className={fill}>
                       {row}
                     </SortableProjectIcon>
                   ) : (
-                    row
+                    <div key={value} className={fill}>
+                      {row}
+                    </div>
                   );
                 }}
               </ComboboxListVirtualized>
@@ -408,16 +418,16 @@ export function SidebarProjectRail(props: {
         <SidebarMenuButton
           type="button"
           aria-label={toggleLabel}
-          aria-pressed={props.selection.length > 0 && !props.paused}
-          disabled={props.selection.length === 0}
+          aria-pressed={props.selection !== null && !props.paused}
+          disabled={props.selection === null}
           title={props.paused ? gt`Resume project filter` : gt`Pause project filter`}
           onClick={props.onToggle}
           onContextMenu={(event) => {
             event.preventDefault();
-            props.onSelect([]);
+            props.onSelect(null);
           }}
         >
-          {props.paused || props.selection.length === 0 ? (
+          {props.paused || props.selection === null ? (
             <FunnelXIcon className="size-5 scale-80" />
           ) : (
             <FunnelIcon className="size-5 scale-80 text-primary" />

@@ -1158,6 +1158,25 @@ it("toggles the sidebar project filter when a thread's project icon is clicked",
   await expect.element(screen.getByText("Thread 1", { exact: true })).not.toBeInTheDocument();
   await userEvent.click(toggle, { button: "right" });
   await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
+  const first = rail.getByRole("option", { name: "first", exact: true });
+  const second = rail.getByRole("option", { name: "second", exact: true });
+  await userEvent.click(first, { button: "right" });
+  await expect.element(screen.getByText("Thread 0", { exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Thread 2", { exact: true }).first()).toBeVisible();
+  expect(useUiStateStore.getState().sidebarProjectScopeKeys).toHaveLength(projects.length - 1);
+  await userEvent.click(first, { button: "right" });
+  await expect.element(first).toHaveAttribute("aria-selected", "false");
+  await userEvent.click(second, { button: "right" });
+  await expect.element(screen.getByText("Thread 1", { exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Thread 2", { exact: true }).first()).toBeVisible();
+  await second.click();
+  await userEvent.click(second, { button: "right" });
+  await expect.element(screen.getByRole("button", { name: "Show all projects" })).toBeVisible();
+  await expect.element(screen.getByText("Thread 2", { exact: true })).not.toBeInTheDocument();
+  await toggle.click();
+  await userEvent.click(first, { button: "right" });
+  await expect.element(screen.getByText("Thread 0", { exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
 });
 
 it("reorders project icons without selecting them or shifting thread titles on hover", async () => {

@@ -16,7 +16,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
   return {
     projectExpandedById: {},
     projectOrder: [],
-    sidebarProjectScopeKeys: [],
+    sidebarProjectScopeKeys: null,
     sidebarProjectFilterPaused: false,
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
@@ -87,7 +87,7 @@ describe("parsePersistedState", () => {
         "environment:thread-1": "2026-02-25T12:35:00.000Z",
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
-      sidebarProjectScopeKeys: [],
+      sidebarProjectScopeKeys: null,
       sidebarProjectFilterPaused: false,
       pullRequestMergeMethod: "merge",
     });
@@ -125,6 +125,13 @@ describe("uiStateStore persistence", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("restores an explicitly empty filter while legacy empty keys still mean all projects", () => {
+    expect(parsePersistedState({ sidebarProjectScopeKeys: [] }).sidebarProjectScopeKeys).toBeNull();
+    persistState(makeUiState({ sidebarProjectScopeKeys: [] }));
+    const saved = JSON.parse(localStorageStub.getItem(PERSISTED_STATE_KEY)!);
+    expect(parsePersistedState(saved).sidebarProjectScopeKeys).toEqual([]);
   });
 
   it("persists raw UI preferences including thread visit markers", () => {

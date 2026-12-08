@@ -28,6 +28,7 @@ export interface PersistedUiState {
   defaultAdvertisedEndpointKey?: string | null;
   sidebarProjectScopeKey?: string | null;
   sidebarProjectScopeKeys?: string[];
+  sidebarProjectScopeEmpty?: boolean;
   sidebarProjectFilterPaused?: boolean;
   pullRequestMergeMethod?: string;
 }
@@ -35,7 +36,7 @@ export interface PersistedUiState {
 export interface UiProjectState {
   projectExpandedById: Record<string, boolean>;
   projectOrder: string[];
-  sidebarProjectScopeKeys: string[];
+  sidebarProjectScopeKeys: string[] | null;
   sidebarProjectFilterPaused: boolean;
 }
 
@@ -57,7 +58,7 @@ export interface UiState
 const initialState: UiState = {
   projectExpandedById: {},
   projectOrder: [],
-  sidebarProjectScopeKeys: [],
+  sidebarProjectScopeKeys: null,
   sidebarProjectFilterPaused: false,
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
@@ -139,15 +140,18 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
       ? sanitizeStringArray(parsed.projectOrderCwds).map(legacyProjectCwdPreferenceKey)
       : sanitizeStringArray(parsed.projectOrder);
 
+  // Older frontends used an empty array for all projects.
+  const scopeKeys = sanitizeStringArray(
+    parsed.sidebarProjectScopeKeys ?? [parsed.sidebarProjectScopeKey],
+  );
   return {
     projectExpandedById,
     projectOrder,
     threadLastVisitedAtById: sanitizeTimestampRecord(parsed.threadLastVisitedAtById),
     defaultAdvertisedEndpointKey: sanitizeOptionalKey(parsed.defaultAdvertisedEndpointKey),
     sidebarProjectFilterPaused: parsed.sidebarProjectFilterPaused === true,
-    sidebarProjectScopeKeys: sanitizeStringArray(
-      parsed.sidebarProjectScopeKeys ?? [parsed.sidebarProjectScopeKey],
-    ),
+    sidebarProjectScopeKeys:
+      scopeKeys.length > 0 || parsed.sidebarProjectScopeEmpty === true ? scopeKeys : null,
     pullRequestMergeMethod: isPullRequestMergeMethod(parsed.pullRequestMergeMethod)
       ? parsed.pullRequestMergeMethod
       : initialState.pullRequestMergeMethod,
@@ -188,11 +192,12 @@ export function persistState(state: UiState): void {
         projectOrder: state.projectOrder,
         threadLastVisitedAtById: state.threadLastVisitedAtById,
         defaultAdvertisedEndpointKey: state.defaultAdvertisedEndpointKey,
-        sidebarProjectScopeKeys: state.sidebarProjectScopeKeys,
+        sidebarProjectScopeKeys: state.sidebarProjectScopeKeys ?? [],
+        ...(state.sidebarProjectScopeKeys?.length === 0 ? { sidebarProjectScopeEmpty: true } : {}),
         sidebarProjectFilterPaused: state.sidebarProjectFilterPaused,
         // Older clients read only this field.
         sidebarProjectScopeKey:
-          state.sidebarProjectScopeKeys.length === 1
+          state.sidebarProjectScopeKeys?.length === 1
             ? (state.sidebarProjectScopeKeys[0] ?? null)
             : null,
         pullRequestMergeMethod: state.pullRequestMergeMethod,
@@ -268,12 +273,19 @@ function setDefaultAdvertisedEndpointKey(state: UiState, key: string | null): Ui
   };
 }
 
-function setSidebarProjectScopeKeys(state: UiState, projectKeys: readonly string[]): UiState {
-  const nextKeys = sanitizeStringArray(projectKeys);
+function setSidebarProjectScopeKeys(
+  state: UiState,
+  projectKeys: readonly string[] | null,
+): UiState {
+  const nextKeys = projectKeys === null ? null : sanitizeStringArray(projectKeys);
+  const previous = state.sidebarProjectScopeKeys;
   if (
     !state.sidebarProjectFilterPaused &&
-    nextKeys.length === state.sidebarProjectScopeKeys.length &&
-    nextKeys.every((key, index) => key === state.sidebarProjectScopeKeys[index])
+    (nextKeys === previous ||
+      (nextKeys !== null &&
+        previous !== null &&
+        nextKeys.length === previous.length &&
+        nextKeys.every((key, index) => key === previous[index])))
   ) {
     return state;
   }
@@ -371,7 +383,7 @@ interface UiStateStore extends UiState {
   markThreadVisited: (threadId: string, visitedAt: string) => void;
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
-  setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
+  setSidebarProjectScopeKeys: (projectKeys: readonly string[] | null) => void;
   setSidebarProjectFilterPaused: (paused: boolean) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
