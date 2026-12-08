@@ -320,7 +320,7 @@ export function SidebarProjectRail(props: {
                   const selected = selectedRows[index] === true;
                   const selectionMarker = cn(
                     selected && [
-                      "relative after:pointer-events-none after:absolute after:inset-y-0 after:-left-1 after:w-[10px]",
+                      "relative after:pointer-events-none after:absolute after:inset-y-0 after:-left-1 after:w-[7px]",
                       props.paused
                         ? "after:bg-sidebar-foreground/20"
                         : "after:bg-sidebar-foreground/40",
