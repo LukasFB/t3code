@@ -10,6 +10,7 @@ import {
   persistState,
   reorderProjects,
   type UiState,
+  useUiStateStore,
 } from "./uiStateStore";
 
 function makeUiState(overrides: Partial<UiState> = {}): UiState {
@@ -48,6 +49,43 @@ describe("uiStateStore pure functions", () => {
 
     expect(next.threadLastVisitedAtById[threadId]).toBe("2026-02-25T12:29:59.999Z");
     expect(markThreadUnread(next, threadId, null)).toBe(next);
+  });
+
+  it("undoes explicit filter changes one at a time, including pause and empty selection", () => {
+    const initial = useUiStateStore.getState();
+    using _restore = { [Symbol.dispose]: () => useUiStateStore.setState(initial, true) };
+    const {
+      setSidebarProjectScopeKeys: select,
+      setSidebarProjectFilterPaused: pause,
+      undoSidebarProjectFilter: undo,
+    } = initial;
+    useUiStateStore.setState({
+      sidebarProjectScopeKeys: null,
+      sidebarProjectFilterPaused: false,
+      sidebarProjectFilterHistory: [],
+    });
+    select(["one", "two"]);
+    pause(true);
+    select([]);
+    select([]);
+    select(null);
+    const expected = [
+      [[], false],
+      [["one", "two"], true],
+      [["one", "two"], false],
+      [null, false],
+    ];
+    for (const [keys, paused] of expected) {
+      expect(undo()).toBe(true);
+      expect(useUiStateStore.getState()).toMatchObject({
+        sidebarProjectScopeKeys: keys,
+        sidebarProjectFilterPaused: paused,
+      });
+    }
+    expect(undo()).toBe(false);
+    select(["one"]);
+    select(null, "automatic");
+    expect(undo()).toBe(false);
   });
 
   it("moves grouped project members together", () => {

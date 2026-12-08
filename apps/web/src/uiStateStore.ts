@@ -273,26 +273,40 @@ function setDefaultAdvertisedEndpointKey(state: UiState, key: string | null): Ui
   };
 }
 
-function setSidebarProjectScopeKeys(
-  state: UiState,
-  projectKeys: readonly string[] | null,
-): UiState {
-  const nextKeys = projectKeys === null ? null : sanitizeStringArray(projectKeys);
+type SidebarProjectFilter = Pick<
+  UiProjectState,
+  "sidebarProjectScopeKeys" | "sidebarProjectFilterPaused"
+>;
+
+function changeSidebarProjectFilter(
+  state: UiStateStore,
+  keys: string[] | null,
+  paused: boolean,
+  remember: boolean,
+) {
   const previous = state.sidebarProjectScopeKeys;
   if (
-    !state.sidebarProjectFilterPaused &&
-    (nextKeys === previous ||
-      (nextKeys !== null &&
+    paused === state.sidebarProjectFilterPaused &&
+    (keys === previous ||
+      (keys !== null &&
         previous !== null &&
-        nextKeys.length === previous.length &&
-        nextKeys.every((key, index) => key === previous[index])))
+        keys.length === previous.length &&
+        keys.every((key, index) => key === previous[index])))
   ) {
     return state;
   }
   return {
-    ...state,
-    sidebarProjectScopeKeys: nextKeys,
-    sidebarProjectFilterPaused: false,
+    sidebarProjectScopeKeys: keys,
+    sidebarProjectFilterPaused: paused,
+    sidebarProjectFilterHistory: remember
+      ? [
+          ...state.sidebarProjectFilterHistory.slice(-49),
+          {
+            sidebarProjectScopeKeys: previous,
+            sidebarProjectFilterPaused: state.sidebarProjectFilterPaused,
+          },
+        ]
+      : [],
   };
 }
 
@@ -383,7 +397,12 @@ interface UiStateStore extends UiState {
   markThreadVisited: (threadId: string, visitedAt: string) => void;
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
-  setSidebarProjectScopeKeys: (projectKeys: readonly string[] | null) => void;
+  sidebarProjectFilterHistory: SidebarProjectFilter[];
+  undoSidebarProjectFilter: () => boolean;
+  setSidebarProjectScopeKeys: (
+    projectKeys: readonly string[] | null,
+    source?: "user" | "automatic",
+  ) => void;
   setSidebarProjectFilterPaused: (paused: boolean) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
@@ -394,7 +413,7 @@ interface UiStateStore extends UiState {
   ) => void;
 }
 
-export const useUiStateStore = create<UiStateStore>((set) => ({
+export const useUiStateStore = create<UiStateStore>((set, get) => ({
   ...readPersistedState(),
   markThreadVisited: (threadId, visitedAt) =>
     set((state) => markThreadVisited(state, threadId, visitedAt)),
@@ -402,9 +421,25 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) => markThreadUnread(state, threadId, latestTurnCompletedAt)),
   setDefaultAdvertisedEndpointKey: (key) =>
     set((state) => setDefaultAdvertisedEndpointKey(state, key)),
-  setSidebarProjectFilterPaused: (paused) => set({ sidebarProjectFilterPaused: paused }),
-  setSidebarProjectScopeKeys: (projectKeys) =>
-    set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
+  sidebarProjectFilterHistory: [],
+  undoSidebarProjectFilter: () => {
+    const history = get().sidebarProjectFilterHistory;
+    const previous = history.at(-1);
+    if (!previous) return false;
+    set({ ...previous, sidebarProjectFilterHistory: history.slice(0, -1) });
+    return true;
+  },
+  setSidebarProjectFilterPaused: (paused) =>
+    set((state) => changeSidebarProjectFilter(state, state.sidebarProjectScopeKeys, paused, true)),
+  setSidebarProjectScopeKeys: (projectKeys, source) =>
+    set((state) =>
+      changeSidebarProjectFilter(
+        state,
+        projectKeys === null ? null : sanitizeStringArray(projectKeys),
+        false,
+        source !== "automatic",
+      ),
+    ),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),

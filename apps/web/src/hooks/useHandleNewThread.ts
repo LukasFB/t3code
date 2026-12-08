@@ -304,7 +304,10 @@ export function createNewThreadHandler(router: AnyRouter) {
         (sidebarProjectScopeKeys.length === 0 || activeKeys.length > 0) &&
         !activeKeys.includes(targetGroup.projectKey)
       ) {
-        setSidebarProjectScopeKeys([...sidebarProjectScopeKeys, targetGroup.projectKey]);
+        setSidebarProjectScopeKeys(
+          [...sidebarProjectScopeKeys, targetGroup.projectKey],
+          "automatic",
+        );
       }
     }
     const hasBranchOption = options?.branch !== undefined;
