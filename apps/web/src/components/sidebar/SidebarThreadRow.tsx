@@ -715,8 +715,6 @@ type SidebarThreadRowProps = {
   jumpLabel: string | null;
   environmentLabel: string | null;
   environmentMachine: EnvironmentMachineKind;
-  projectScopeKey: string | null;
-  onFilterByProject: (key: string) => void;
   project: EnvironmentProject | null;
   /** Projects whose icons the row tries, in order, when its own checkout has none. */
   projectIconFallbacks?: ReadonlyArray<EnvironmentProject> | undefined;
@@ -1468,25 +1466,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className="size-4 shrink-0"
     />
   ) : null;
-  const { project, projectScopeKey } = props;
-  const projectIcon =
-    project && projectScopeKey !== null ? (
-      <button
-        type="button"
-        className="inline-flex shrink-0 cursor-pointer rounded-sm focus-visible:outline-ring"
-        aria-label={gt`Filter by ${{ project: props.projectDisplayName ?? project.title }}`}
-        onPointerDown={(event) => event.stopPropagation()}
-        onDoubleClick={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          props.onFilterByProject(projectScopeKey);
-        }}
-      >
-        {projectFavicon}
-      </button>
-    ) : (
-      projectFavicon
-    );
   const compactEnvironment =
     props.environmentLabel === null ? null : (
       <SharedTooltipTrigger
@@ -1612,7 +1591,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const itemNode = (token: SidebarRowToken): ReactNode => {
     switch (token.id) {
       case "projectIcon":
-        return projectIcon;
+        return projectFavicon;
       case "projectName":
         return props.projectDisplayName ? (
           <span
@@ -1774,7 +1753,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <div
       className={cn(
         // A kept line holds its height with nothing on it.
-        "mt-0.5 flex min-h-4 min-w-0 items-center gap-1.5 @max-[14rem]/thread-card:gap-0.5 overflow-x-clip text-secondary-label text-xs",
+        "mt-0.5 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
         // Clipped across only: the line can be shorter than the badge's reach below the icon.
         LINE_BADGE_ROOM_CLASS_NAME,
         titleLine === "bottom" &&
@@ -1901,7 +1880,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     "opacity-40 grayscale group-focus-within/sidebar-row:opacity-100 group-focus-within/sidebar-row:grayscale-0 group-hover/sidebar-row:opacity-100 group-hover/sidebar-row:grayscale-0",
                 )}
               >
-                {projectIcon}
+                {props.project ? (
+                  <ProjectFavicon
+                    project={props.project}
+                    fallbackProjects={projectIconFallbacks}
+                    className="size-4"
+                  />
+                ) : null}
               </span>
             )}
             {outline && shows("projectIcon") ? projectFavicon : null}
@@ -2143,7 +2128,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             unstyled contents would overflow a fixed height onto the next card. */}
         <div
           className={cn(
-            "@container/thread-card relative z-10 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)",
+            "relative z-10 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)",
             titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
           )}
           style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
@@ -2158,7 +2143,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 the card. */}
             <div
               className={cn(
-                "flex min-w-0 flex-1 items-center gap-1.5 @max-[14rem]/thread-card:gap-0.5 overflow-x-clip",
+                "flex min-w-0 flex-1 items-center gap-1.5 overflow-x-clip",
                 LINE_BADGE_ROOM_CLASS_NAME,
               )}
             >
@@ -2271,7 +2256,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {middleFolds ? null : (
             <div
               className={cn(
-                "mt-1 flex min-w-0 gap-1.5 @max-[14rem]/thread-card:gap-0.5 overflow-hidden",
+                "mt-1 flex min-w-0 gap-1.5 overflow-hidden",
                 LINE_BADGE_ROOM_CLASS_NAME,
                 titleWraps && titleLine === "middle"
                   ? titleGrows

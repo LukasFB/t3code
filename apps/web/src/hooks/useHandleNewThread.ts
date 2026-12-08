@@ -20,10 +20,6 @@ import {
   useComposerDraftStore,
 } from "../composerDraftStore";
 import { newDraftId, newThreadId } from "../lib/utils";
-import {
-  buildSidebarProjectSnapshots,
-  resolveSidebarProjectScopeKeys,
-} from "../sidebarProjectGrouping";
 import { orderItemsByPreferredIds } from "../components/Sidebar.logic";
 import {
   deriveLogicalProjectKeyFromSettings,
@@ -116,7 +112,6 @@ export function createNewThreadHandler(router: AnyRouter) {
       envMode?: DraftThreadEnvMode;
       startFromOrigin?: boolean;
       replace?: boolean;
-      forceNew?: boolean;
       /** Composer text for the draft, set before it shows. A draft with user text keeps it. */
       prompt?: string;
       /**
@@ -274,35 +269,6 @@ export function createNewThreadHandler(router: AnyRouter) {
     const logicalProjectKey = project
       ? deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings)
       : scopedProjectKey(projectRef);
-    const { sidebarProjectFilterPaused, sidebarProjectScopeKeys, setSidebarProjectScopeKeys } =
-      useUiStateStore.getState();
-    if (!sidebarProjectFilterPaused && sidebarProjectScopeKeys.length > 0 && project) {
-      const groups = buildSidebarProjectSnapshots({
-        primaryEnvironmentId: null,
-        resolveEnvironmentLabel: () => null,
-        projects,
-        settings: projectGroupingSettings,
-        groupScratchProjects: true,
-      });
-      const targetGroup = groups.find(
-        (group) =>
-          !group.archived &&
-          group.memberProjectRefs.some(
-            (ref) =>
-              ref.environmentId === projectRef.environmentId &&
-              ref.projectId === projectRef.projectId,
-          ),
-      );
-      const activeKeys = resolveSidebarProjectScopeKeys({
-        groups: groups.filter((group) => !group.archived),
-        keys: sidebarProjectScopeKeys,
-        settings: projectGroupingSettings,
-        canClearMissingScope: true,
-      });
-      if (targetGroup && activeKeys.length > 0 && !activeKeys.includes(targetGroup.projectKey)) {
-        setSidebarProjectScopeKeys([...sidebarProjectScopeKeys, targetGroup.projectKey]);
-      }
-    }
     const hasBranchOption = options?.branch !== undefined;
     const hasWorktreePathOption = options?.worktreePath !== undefined;
     const hasEnvModeOption = options?.envMode !== undefined;
@@ -332,7 +298,7 @@ export function createNewThreadHandler(router: AnyRouter) {
         ? getDraftThread(currentRouteTarget.threadRef)
         : getDraftSession(currentRouteTarget.draftId)
       : null;
-    if (emptyStoredDraftThread && !options?.forceNew) {
+    if (emptyStoredDraftThread) {
       return (async () => {
         const isDraftAlreadyOpen =
           currentRouteTarget?.kind === "draft" &&

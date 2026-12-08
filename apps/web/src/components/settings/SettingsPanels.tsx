@@ -1,7 +1,6 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
-import { useDesktopPreferences } from "../../desktopPreferences";
 import { NotificationSettings } from "./NotificationSettings";
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
@@ -103,7 +102,6 @@ import { DraftInput } from "../ui/draft-input";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
-import { useFollowUpButtons } from "../chat/PromptSuggestions";
 import { ScopedSwitch } from "./ScopedSwitch";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -1255,10 +1253,8 @@ export function GeneralSettingsPanel() {
 }
 
 export function ChatSettingsPanel() {
-  const [followUpButtons, setFollowUpButtons] = useFollowUpButtons();
   const setting = useSearchableSetting();
   const gt = useGT();
-  const [desktopPreferences, setDesktopPreferences] = useDesktopPreferences();
   const modifierLabel = isMacPlatform(navigator.platform) ? "⌘" : "Ctrl";
   const sendShortcutOptions = [
     { value: "enter", label: "Enter" },
@@ -1277,33 +1273,7 @@ export function ChatSettingsPanel() {
 
   return (
     <SettingsPageContainer>
-      <SettingsSection id="desktop-workspace" title={gt`Desktop workspace`}>
-        <SettingsRow
-          title={gt`Full-width terminal`}
-          description={gt`Extend the terminal below both chat and the right panel.`}
-          control={
-            <Switch
-              aria-label={gt`Full-width terminal`}
-              checked={desktopPreferences.terminalFullWidth}
-              onCheckedChange={(checked) =>
-                setDesktopPreferences({ ...desktopPreferences, terminalFullWidth: checked })
-              }
-            />
-          }
-        />
-      </SettingsSection>
       <SettingsSection id="composer" title={gt`Composer`}>
-        <SettingsRow
-          title={gt`Suggested follow-ups`}
-          description={gt`Show follow-up buttons after an assistant response.`}
-          control={
-            <Switch
-              aria-label={gt`Suggested follow-ups`}
-              checked={followUpButtons}
-              onCheckedChange={setFollowUpButtons}
-            />
-          }
-        />
         <SettingsRow
           {...setting("composer-rich-text")}
           description={gt`Show formatted Markdown as you type.`}
