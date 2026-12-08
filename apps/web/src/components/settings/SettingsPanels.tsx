@@ -1,6 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
+import { useDesktopPreferences } from "../../desktopPreferences";
 import { NotificationSettings } from "./NotificationSettings";
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
@@ -1253,9 +1254,14 @@ export function GeneralSettingsPanel() {
 export function ChatSettingsPanel() {
   const setting = useSearchableSetting();
   const gt = useGT();
+  const [desktopPreferences, setDesktopPreferences] = useDesktopPreferences();
   const modifierLabel = isMacPlatform(navigator.platform) ? "⌘" : "Ctrl";
   const sendShortcutOptions = [
     { value: "enter", label: "Enter" },
+    {
+      value: "enter-speed",
+      label: gt`Enter for Standard, ${{ modifierLabel }} + Enter for fastest`,
+    },
     {
       value: "mod-enter-multiline",
       label: gt`${{ modifierLabel }} + Enter for multiline prompts`,
@@ -1267,6 +1273,21 @@ export function ChatSettingsPanel() {
 
   return (
     <SettingsPageContainer>
+      <SettingsSection id="desktop-workspace" title={gt`Desktop workspace`}>
+        <SettingsRow
+          title={gt`Full-width terminal`}
+          description={gt`Extend the terminal below both chat and the right panel.`}
+          control={
+            <Switch
+              aria-label={gt`Full-width terminal`}
+              checked={desktopPreferences.terminalFullWidth}
+              onCheckedChange={(checked) =>
+                setDesktopPreferences({ ...desktopPreferences, terminalFullWidth: checked })
+              }
+            />
+          }
+        />
+      </SettingsSection>
       <SettingsSection id="composer" title={gt`Composer`}>
         <SettingsRow
           {...setting("composer-rich-text")}
@@ -1373,11 +1394,13 @@ export function ChatSettingsPanel() {
         <SettingsRow
           {...setting("follow-up-behavior")}
           description={
-            settings.sendShortcut === "mod-enter-multiline"
-              ? gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Enter for single-line prompts or ${{ modifier: modifierLabel }} + Shift + Enter for multiline prompts to do the opposite for one message.`
-              : settings.sendShortcut === "mod-enter"
-                ? gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Shift + Enter to do the opposite for one message.`
-                : gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Enter to do the opposite for one message.`
+            settings.sendShortcut === "enter-speed"
+              ? gt`Choose how to deliver follow-ups while a turn is running.`
+              : settings.sendShortcut === "mod-enter-multiline"
+                ? gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Enter for single-line prompts or ${{ modifier: modifierLabel }} + Shift + Enter for multiline prompts to do the opposite for one message.`
+                : settings.sendShortcut === "mod-enter"
+                  ? gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Shift + Enter to do the opposite for one message.`
+                  : gt`Queue follow-ups while the agent runs or steer the current run. Press ${{ modifier: modifierLabel }} + Enter to do the opposite for one message.`
           }
           resetAction={
             settings.followUpBehavior !== DEFAULT_UNIFIED_SETTINGS.followUpBehavior ? (

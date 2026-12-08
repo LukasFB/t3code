@@ -208,6 +208,8 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
   runId: string | null;
   followUpBehavior: "queue" | "steer";
   canSteer: boolean;
+  speedIcon?: "fast" | "ultrafast" | undefined;
+  speedMode: boolean;
   alternateShortcutLabel: string | null;
   voiceInputActive?: boolean;
   isSendBusy: boolean;
@@ -238,6 +240,8 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
         runId={props.runId}
         followUpBehavior={props.followUpBehavior}
         canSteer={props.canSteer}
+        speedIcon={props.speedIcon}
+        speedMode={props.speedMode}
         alternateShortcutLabel={props.alternateShortcutLabel}
         voiceInputActive={props.voiceInputActive ?? false}
         isSendBusy={props.isSendBusy}
@@ -289,7 +293,7 @@ export function ComposerModelPicker({
   readonly onProviderModelSelect: (
     instanceId: ProviderInstanceId,
     model: string,
-    options?: { focusComposer?: boolean },
+    options?: { focusComposer?: boolean; modelOptions?: ModelSelection["options"] },
   ) => void;
 }) {
   const { instanceEntries, modelOptionsByInstance } = pickerProps;

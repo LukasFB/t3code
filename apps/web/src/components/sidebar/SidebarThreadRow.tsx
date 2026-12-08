@@ -713,6 +713,8 @@ type SidebarThreadRowProps = {
   jumpLabel: string | null;
   environmentLabel: string | null;
   environmentMachine: EnvironmentMachineKind;
+  projectScopeKey: string | null;
+  onFilterByProject: (key: string) => void;
   project: EnvironmentProject | null;
   /** Projects whose icons the row tries, in order, when its own checkout has none. */
   projectIconFallbacks?: ReadonlyArray<EnvironmentProject> | undefined;
@@ -1462,6 +1464,25 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className="size-4 shrink-0"
     />
   ) : null;
+  const { project, projectScopeKey } = props;
+  const projectIcon =
+    project && projectScopeKey !== null ? (
+      <button
+        type="button"
+        className="inline-flex shrink-0 cursor-pointer rounded-sm focus-visible:outline-ring"
+        aria-label={gt`Filter by ${{ project: props.projectDisplayName ?? project.title }}`}
+        onPointerDown={(event) => event.stopPropagation()}
+        onDoubleClick={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          props.onFilterByProject(projectScopeKey);
+        }}
+      >
+        {projectFavicon}
+      </button>
+    ) : (
+      projectFavicon
+    );
   const compactEnvironment =
     props.environmentLabel === null ? null : (
       <SharedTooltipTrigger
@@ -1587,7 +1608,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const itemNode = (token: SidebarRowToken): ReactNode => {
     switch (token.id) {
       case "projectIcon":
-        return projectFavicon;
+        return projectIcon;
       case "projectName":
         return props.projectDisplayName ? (
           <span
@@ -1875,13 +1896,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     "opacity-40 grayscale group-focus-within/sidebar-row:opacity-100 group-focus-within/sidebar-row:grayscale-0 group-hover/sidebar-row:opacity-100 group-hover/sidebar-row:grayscale-0",
                 )}
               >
-                {props.project ? (
-                  <ProjectFavicon
-                    project={props.project}
-                    fallbackProjects={projectIconFallbacks}
-                    className="size-4"
-                  />
-                ) : null}
+                {projectIcon}
               </span>
             )}
             {outline && shows("projectIcon") ? projectFavicon : null}

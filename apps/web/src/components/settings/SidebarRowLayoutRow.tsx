@@ -781,6 +781,8 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
               <SidebarThreadRow
                 key={sample.thread.id}
                 preview
+                projectScopeKey={null}
+                onFilterByProject={() => {}}
                 thread={sample.thread}
                 variant="card"
                 layout={layout}

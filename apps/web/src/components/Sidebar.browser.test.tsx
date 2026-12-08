@@ -53,6 +53,7 @@ import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
+import { useUiStateStore } from "../uiStateStore";
 import type { Project } from "../types";
 import Sidebar from "./Sidebar";
 import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
@@ -1075,4 +1076,34 @@ describe("sidebar thread card layout", () => {
     expect(badge?.textContent).toBe("4");
     expect(withoutBadgeRow.querySelector('[role="img"][aria-label*="subagent"]')).toBeNull();
   });
+});
+
+it("toggles the sidebar project filter when a thread's project icon is clicked", async () => {
+  using stack = new DisposableStack();
+  const { sidebarProjectScopeKeys, setSidebarProjectScopeKeys } = useUiStateStore.getState();
+  stack.defer(() => setSidebarProjectScopeKeys(sidebarProjectScopeKeys));
+  const projects = [project("first"), project("second")];
+  vi.mocked(useProjects).mockReturnValue(projects);
+  vi.mocked(useQuietThreadShells).mockReturnValue(
+    projects.map((p, index) => threadShell(p.id, index)),
+  );
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+
+  await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Filter by first", exact: true }));
+  await expect.element(screen.getByText("Thread 0", { exact: true }).first()).toBeVisible();
+  await expect.element(screen.getByText("Thread 1", { exact: true })).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Filter by first", exact: true }));
+  await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "Filter by first", exact: true }));
+  await userEvent.click(screen.getByLabelText("Projects: first"), {
+    button: "right",
+  });
+  await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
 });
