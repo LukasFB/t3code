@@ -351,7 +351,7 @@ export function SidebarProjectRail(props: {
                             fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
                             className={cn(
                               "size-8",
-                              props.selection !== null && !selected && "opacity-70",
+                              !expanded && props.selection !== null && !selected && "opacity-50",
                             )}
                           />
                         ) : value === "all" ? (
