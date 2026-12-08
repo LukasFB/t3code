@@ -253,10 +253,9 @@ export function SidebarProjectRail(props: {
               if (from < 0 || to < 0) return;
               const moved = arrayMove(keys, from, to);
               setOrder((saved) => {
-                const visible = new Set(keys);
+                const replacements = new Map(keys.map((key, index) => [key, moved[index]!]));
                 const slots = [...saved, ...keys.filter((key) => !saved.includes(key))];
-                let index = 0;
-                return slots.map((key) => (visible.has(key) ? moved[index++]! : key));
+                return slots.map((key) => replacements.get(key) ?? key);
               });
             }}
           >
