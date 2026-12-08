@@ -62,7 +62,7 @@ function SortableProjectIcon({ id, children }: { id: string; children: ReactNode
         }
       }}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn("touch-pan-y", isDragging && "relative z-10 rounded-md bg-popover shadow-md")}
+      className={cn("touch-pan-y", isDragging && "relative z-10 rounded-md bg-sidebar shadow-md")}
     >
       {children}
     </div>
@@ -71,6 +71,7 @@ function SortableProjectIcon({ id, children }: { id: string; children: ReactNode
 
 export function SidebarProjectRail(props: {
   projects: readonly SidebarProjectSnapshot[];
+  listedProjectKeys: ReadonlySet<string>;
   selection: readonly string[];
   paused: boolean;
   showEnvironments: boolean;
@@ -84,6 +85,7 @@ export function SidebarProjectRail(props: {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const focusBeforeHover = useRef<HTMLElement | null>(null);
   const highlighted = useRef<string | null>(null);
   const suppressSelection = useRef(false);
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -100,10 +102,16 @@ export function SidebarProjectRail(props: {
     preferredIds: order,
     getId: (project) => project.projectKey,
   });
-  const keys = projects.map((project) => project.projectKey);
+  const listedProjects = query.trim()
+    ? projects
+    : projects.filter((project) =>
+        project.memberProjectRefs.some((ref) =>
+          props.listedProjectKeys.has(`${ref.environmentId}:${ref.projectId}`),
+        ),
+      );
   const items = [
     { value: "all", label: gt`All projects`, project: null },
-    ...projects.map((project) => ({
+    ...listedProjects.map((project) => ({
       value: project.projectKey,
       label: project.displayName,
       project,
@@ -116,10 +124,20 @@ export function SidebarProjectRail(props: {
     query,
     matches: (item, term) => filter.contains(item, term, (x) => x.label),
   });
+  const keys = filtered.flatMap((item) => (item.project ? [item.value] : []));
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const close = () => {
     setExpanded(false);
     setQuery("");
+  };
+  const dismiss = () => {
+    close();
+    if (document.activeElement === inputRef.current) {
+      if (focusBeforeHover.current?.isConnected)
+        focusBeforeHover.current.focus({ preventScroll: true });
+      else inputRef.current?.blur();
+    }
+    focusBeforeHover.current = null;
   };
   const select = (value: string, shift: boolean) => {
     if (value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
@@ -149,22 +167,35 @@ export function SidebarProjectRail(props: {
       aria-label={gt`Projects`}
       data-expanded={expanded}
       className={cn(
-        "absolute inset-y-0 left-0 z-10 flex max-w-full flex-col overflow-hidden border-r border-sidebar-border text-sidebar-foreground motion-safe:transition-[width] motion-safe:duration-150",
-        expanded ? "w-80 bg-popover shadow-lg" : "w-14 bg-sidebar",
+        "absolute inset-y-0 left-0 z-10 flex max-w-full flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground motion-safe:transition-[width] motion-safe:duration-150",
+        expanded ? "w-80 shadow-lg" : "w-14",
       )}
       onPointerEnter={(event) => {
-        if (event.pointerType !== "touch") setExpanded(true);
+        if (event.pointerType === "touch" || event.buttons !== 0) return;
+        const active = document.activeElement;
+        if (
+          active instanceof HTMLElement &&
+          active !== document.body &&
+          !event.currentTarget.contains(active)
+        ) {
+          focusBeforeHover.current = active;
+        }
+        setExpanded(true);
+        inputRef.current?.focus({ preventScroll: true });
       }}
       onPointerLeave={(event) => {
         if (
           event.pointerType !== "touch" &&
           (!query || document.activeElement !== inputRef.current)
         )
-          close();
+          dismiss();
       }}
       onFocus={() => setExpanded(true)}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) close();
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          focusBeforeHover.current = null;
+          close();
+        }
       }}
       onPointerDownCapture={() => {
         suppressSelection.current = false;
@@ -174,8 +205,7 @@ export function SidebarProjectRail(props: {
         if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();
-          close();
-          inputRef.current?.blur();
+          dismiss();
         } else setExpanded(true);
       }}
     >
@@ -203,7 +233,7 @@ export function SidebarProjectRail(props: {
         }}
       >
         <label className="flex h-12 shrink-0 cursor-text items-center gap-3 border-b border-sidebar-border px-4.5 text-sidebar-muted-foreground focus-within:text-sidebar-foreground">
-          <SearchIcon aria-hidden className="size-5 shrink-0" />
+          <SearchIcon aria-hidden className="size-5 shrink-0 scale-80" />
           <BaseCombobox.Input
             ref={inputRef}
             aria-label={gt`Search projects`}
@@ -254,7 +284,11 @@ export function SidebarProjectRail(props: {
               const moved = arrayMove(keys, from, to);
               setOrder((saved) => {
                 const replacements = new Map(keys.map((key, index) => [key, moved[index]!]));
-                const slots = [...saved, ...keys.filter((key) => !saved.includes(key))];
+                const known = new Set(saved);
+                const slots = [
+                  ...saved,
+                  ...projects.map((p) => p.projectKey).filter((key) => !known.has(key)),
+                ];
                 return slots.map((key) => replacements.get(key) ?? key);
               });
             }}
@@ -281,7 +315,7 @@ export function SidebarProjectRail(props: {
                         else if (value === "all") props.onSelect([]);
                       }}
                     >
-                      <span className="relative grid size-8 shrink-0 place-items-center">
+                      <span className="relative grid size-8 shrink-0 scale-80 place-items-center">
                         {project ? (
                           <ProjectFavicon
                             project={project}
@@ -384,9 +418,9 @@ export function SidebarProjectRail(props: {
           }}
         >
           {props.paused || props.selection.length === 0 ? (
-            <FunnelXIcon className="size-5" />
+            <FunnelXIcon className="size-5 scale-80" />
           ) : (
-            <FunnelIcon className="size-5 text-primary" />
+            <FunnelIcon className="size-5 scale-80 text-primary" />
           )}
           {expanded ? (
             <span>{props.paused ? gt`Resume project filter` : gt`Pause project filter`}</span>

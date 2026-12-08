@@ -1082,11 +1082,35 @@ it("toggles the sidebar project filter when a thread's project icon is clicked",
   using stack = new DisposableStack();
   const { sidebarProjectScopeKeys, setSidebarProjectScopeKeys } = useUiStateStore.getState();
   stack.defer(() => setSidebarProjectScopeKeys(sidebarProjectScopeKeys));
-  const projects = [project("first"), project("second"), project("third")];
+  const projects = [
+    project("first"),
+    project("second"),
+    project("third"),
+    project("empty"),
+    project("settled-only"),
+    project("pinned-only"),
+    project("snoozed-only"),
+  ];
   vi.mocked(useProjects).mockReturnValue(projects);
-  vi.mocked(useQuietThreadShells).mockReturnValue(
-    projects.map((p, index) => threadShell(p.id, index)),
+  const changedAt = "2026-01-01T00:00:00.000Z";
+  vi.mocked(useServerConfigs).mockReturnValue(
+    new Map([
+      [
+        projects[0]!.environmentId,
+        { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig,
+      ],
+    ]),
   );
+  vi.mocked(useQuietThreadShells).mockReturnValue([
+    ...projects.slice(0, 3).map((p, index) => threadShell(p.id, index)),
+    { ...threadShell(projects[4]!.id, 4), settledOverride: "settled", settledAt: changedAt },
+    { ...threadShell(projects[5]!.id, 5), pinnedAt: changedAt },
+    {
+      ...threadShell(projects[6]!.id, 6),
+      snoozedAt: changedAt,
+      snoozedUntil: "2099-01-01T00:00:00.000Z",
+    },
+  ]);
   await using screen = await render(
     <SidebarProvider>
       <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
@@ -1120,6 +1144,13 @@ it("toggles the sidebar project filter when a thread's project icon is clicked",
     .toHaveAttribute("aria-selected", "true");
 
   const search = rail.getByRole("combobox", { name: "Search projects" });
+  await expect.element(rail.getByRole("option", { name: "snoozed-only" })).toBeInTheDocument();
+  for (const name of ["empty", "settled-only", "pinned-only"]) {
+    await expect.element(rail.getByRole("option", { name })).not.toBeInTheDocument();
+    await search.fill(name);
+    await expect.element(rail.getByRole("option", { name })).toBeVisible();
+    await search.fill("");
+  }
   await search.fill("third");
   await expect.element(rail.getByRole("option")).toHaveLength(1);
   await userEvent.keyboard("{Enter}");

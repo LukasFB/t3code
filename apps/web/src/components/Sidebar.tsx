@@ -41,6 +41,8 @@ import {
 } from "@t3tools/client-runtime/state/thread-inbox";
 import {
   deriveThreadListShelves,
+  groupThreadListBySection,
+  type PartitionThreadListInput,
   partitionThreadList,
   PROJECT_FOLDER_PREVIEW_COUNT,
   resolveOlderSettledScopes,
@@ -664,7 +666,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
   const preciseNow = new Date().toISOString();
   const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
   // Availability gates dragging only; sorting stays consistent across clients.
-  const partition = partitionThreadList({
+  const listOptions: PartitionThreadListInput<EnvironmentThreadShell> = {
     threads,
     now: preciseNow,
     scopedProjectKeys,
@@ -704,7 +706,21 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
                 : { ...grouped, snoozedAt: thread.snoozedAt, snoozedUntil: thread.snoozedUntil },
             };
           },
-  });
+  };
+  const partition = partitionThreadList(listOptions);
+  const allSections =
+    scopedProjectKeys === null
+      ? partition
+      : groupThreadListBySection({ ...listOptions, scopedProjectKeys: null });
+  const railProjectKeys = new Set<string>();
+  for (const section of [
+    allSections.activeThreads,
+    allSections.workingThreads,
+    allSections.snoozedThreads,
+  ]) {
+    for (const thread of section)
+      railProjectKeys.add(`${thread.environmentId}:${thread.projectId}`);
+  }
   const draggableThreadKeys = resolveSidebarReorderableThreadKeys({
     threads: partition.visibleThreads,
     serverConfigs,
@@ -720,6 +736,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
             getId: threadShellKey,
           }),
     draggableThreadKeys,
+    railProjectKeys,
     activeThreads:
       optimisticDrop?.section !== "active" || optimisticDrop.order === null
         ? partition.activeThreads
@@ -1306,6 +1323,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const {
     pinnedThreads,
     draggableThreadKeys,
+    railProjectKeys,
     activeThreads,
     workingThreads,
     snoozedThreads,
@@ -3410,6 +3428,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         {projectGroups.length > 0 ? (
           <SidebarProjectRail
             projects={scopeGroups}
+            listedProjectKeys={railProjectKeys}
             selection={revealWidensScope ? [] : chosenProjectScopeKeys}
             paused={filterPaused}
             keybindings={keybindings}
