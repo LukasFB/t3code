@@ -237,6 +237,7 @@ function registerSidebarUndoCommands(
   router: AnyRouter,
   readSidebarVisible: () => boolean,
 ): () => void {
+  const isMac = isMacPlatform(navigator.platform);
   const threadSidebarShown = () => !isAppModalPage(router.state.location.pathname);
   // Hovering the rail focuses its search field and can return focus to the composer afterwards.
   let filterClaimsShortcut = false;
@@ -267,8 +268,7 @@ function registerSidebarUndoCommands(
         const filterKey =
           !event.isComposing &&
           event.keyCode !== 229 &&
-          event.ctrlKey &&
-          !event.metaKey &&
+          (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) &&
           !event.altKey &&
           !event.shiftKey &&
           event.key.toLowerCase() === "z";
