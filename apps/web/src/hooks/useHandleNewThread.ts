@@ -274,8 +274,9 @@ export function createNewThreadHandler(router: AnyRouter) {
     const logicalProjectKey = project
       ? deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings)
       : scopedProjectKey(projectRef);
-    const { sidebarProjectScopeKeys, setSidebarProjectScopeKeys } = useUiStateStore.getState();
-    if (sidebarProjectScopeKeys.length > 0 && project) {
+    const { sidebarProjectFilterPaused, sidebarProjectScopeKeys, setSidebarProjectScopeKeys } =
+      useUiStateStore.getState();
+    if (!sidebarProjectFilterPaused && sidebarProjectScopeKeys.length > 0 && project) {
       const groups = buildSidebarProjectSnapshots({
         primaryEnvironmentId: null,
         resolveEnvironmentLabel: () => null,

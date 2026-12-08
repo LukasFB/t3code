@@ -1,0 +1,399 @@
+import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
+import { T, useGT } from "gt-react";
+import {
+  CheckIcon,
+  FolderIcon,
+  FolderPlusIcon,
+  FunnelIcon,
+  FunnelXIcon,
+  SearchIcon,
+  SettingsIcon,
+} from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { useOrderWhileOpen } from "../../hooks/useOrderWhileOpen";
+import { useProjectPin } from "../../hooks/useProjectGroupUpdate";
+import { shortcutLabelForCommand } from "../../keybindings";
+import { cn } from "../../lib/utils";
+import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
+import { useEnvironmentMachines, usePrimaryEnvironmentId } from "../../state/environments";
+import { ProjectRowActions } from "../ProjectComboboxRow";
+import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
+import { ProjectFavicon } from "../ProjectFavicon";
+import { ProjectPinButton, isProjectPinShortcut } from "../ProjectPinButton";
+import {
+  ADD_PROJECT_SCOPE_ITEM_VALUE,
+  filterSidebarProjectScopeItems,
+  orderItemsByPreferredIds,
+} from "../Sidebar.logic";
+import { Button } from "../ui/button";
+import {
+  Combobox,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxListVirtualized,
+  useComboboxFilter,
+} from "../ui/combobox";
+import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
+
+const RailOrder = Schema.Array(Schema.String);
+const defaultOrder: readonly string[] = [];
+
+function SortableProjectIcon({ id, children }: { id: string; children: ReactNode }) {
+  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      onPointerDownCapture={(event) => {
+        if (!(event.target instanceof Element && event.target.closest("button"))) {
+          listeners?.onPointerDown?.(event);
+        }
+      }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn("touch-pan-y", isDragging && "relative z-10 rounded-md bg-popover shadow-md")}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function SidebarProjectRail(props: {
+  projects: readonly SidebarProjectSnapshot[];
+  selection: readonly string[];
+  paused: boolean;
+  showEnvironments: boolean;
+  keybindings: ResolvedKeybindingsConfig;
+  onSelect: (keys: readonly string[]) => void;
+  onToggle: () => void;
+  onOpenSettings: (project: SidebarProjectSnapshot) => void;
+  onAdd: () => void;
+}) {
+  const gt = useGT();
+  const [expanded, setExpanded] = useState(false);
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const highlighted = useRef<string | null>(null);
+  const suppressSelection = useRef(false);
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const environmentMachines = useEnvironmentMachines();
+  const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
+  const [order, setOrder] = useLocalStorage(
+    "t3code:sidebar-project-rail-order",
+    defaultOrder,
+    RailOrder,
+  );
+  const stable = useOrderWhileOpen(props.projects, (project) => project.projectKey, expanded);
+  const projects = orderItemsByPreferredIds({
+    items: stable,
+    preferredIds: order,
+    getId: (project) => project.projectKey,
+  });
+  const keys = projects.map((project) => project.projectKey);
+  const items = [
+    { value: "all", label: gt`All projects`, project: null },
+    ...projects.map((project) => ({
+      value: project.projectKey,
+      label: project.displayName,
+      project,
+    })),
+    { value: ADD_PROJECT_SCOPE_ITEM_VALUE, label: gt`Add project`, project: null },
+  ];
+  const filter = useComboboxFilter();
+  const filtered = filterSidebarProjectScopeItems({
+    items,
+    query,
+    matches: (item, term) => filter.contains(item, term, (x) => x.label),
+  });
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const close = () => {
+    setExpanded(false);
+    setQuery("");
+  };
+  const select = (value: string, shift: boolean) => {
+    if (value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
+      close();
+      props.onAdd();
+    } else if (value === "all") {
+      props.onSelect([]);
+    } else if (shift) {
+      props.onSelect(
+        props.selection.includes(value)
+          ? props.selection.filter((key) => key !== value)
+          : [...props.selection, value],
+      );
+    } else {
+      setQuery("");
+      props.onSelect([value]);
+    }
+  };
+  const settings = (project: SidebarProjectSnapshot) => {
+    suppressSelection.current = true;
+    close();
+    props.onOpenSettings(project);
+  };
+  const toggleLabel = gt`Project filter`;
+  return (
+    <aside
+      aria-label={gt`Projects`}
+      data-expanded={expanded}
+      className={cn(
+        "absolute inset-y-0 left-0 z-10 flex max-w-full flex-col overflow-hidden border-r border-sidebar-border text-sidebar-foreground motion-safe:transition-[width] motion-safe:duration-150",
+        expanded ? "w-80 bg-popover shadow-lg" : "w-14 bg-sidebar",
+      )}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "touch") setExpanded(true);
+      }}
+      onPointerLeave={(event) => {
+        if (
+          event.pointerType !== "touch" &&
+          (!query || document.activeElement !== inputRef.current)
+        )
+          close();
+      }}
+      onFocus={() => setExpanded(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
+      }}
+      onPointerDownCapture={() => {
+        suppressSelection.current = false;
+      }}
+      onKeyDownCapture={(event) => {
+        suppressSelection.current = false;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+          inputRef.current?.blur();
+        } else setExpanded(true);
+      }}
+    >
+      <Combobox
+        inline
+        open
+        autoHighlight
+        items={items}
+        filteredItems={filtered}
+        value={null}
+        inputValue={query}
+        onInputValueChange={(value, details) => {
+          if (details.reason === "input-change" || details.reason === "input-clear")
+            setQuery(value);
+        }}
+        itemToStringLabel={(item) => item.label}
+        isItemEqualToValue={(a, b) => a.value === b.value}
+        onItemHighlighted={(item) => {
+          highlighted.current = item?.value ?? null;
+        }}
+        onValueChange={(item, details) => {
+          details.cancel();
+          if (item && !suppressSelection.current)
+            select(item.value, details.event instanceof MouseEvent && details.event.shiftKey);
+        }}
+      >
+        <label className="flex h-12 shrink-0 cursor-text items-center gap-3 border-b border-sidebar-border px-4.5 text-sidebar-muted-foreground focus-within:text-sidebar-foreground">
+          <SearchIcon aria-hidden className="size-5 shrink-0" />
+          <BaseCombobox.Input
+            ref={inputRef}
+            aria-label={gt`Search projects`}
+            placeholder={gt`Search projects...`}
+            render={<SidebarInput nativeInput className="min-w-0 flex-1" />}
+            onClick={() => setExpanded(true)}
+            onKeyDownCapture={(event) => {
+              if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229)
+                return;
+              const item =
+                filtered.find((option) => option.value === highlighted.current) ?? filtered[0];
+              if (item && event.key === "Enter") {
+                event.preventDefault();
+                event.stopPropagation();
+                select(item.value, event.shiftKey);
+                return;
+              }
+              const project = item?.project;
+              if (!project) return;
+              if (isProjectPinShortcut(event, props.keybindings) && canPinProjectGroup(project)) {
+                event.preventDefault();
+                event.stopPropagation();
+                toggleProjectGroupPin(project);
+              } else if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+                event.preventDefault();
+                event.stopPropagation();
+                settings(project);
+              }
+            }}
+          />
+        </label>
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]">
+          <ComboboxEmpty>
+            <T>No matching projects.</T>
+          </ComboboxEmpty>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[restrictToVerticalAxis]}
+            onDragStart={() => {
+              suppressSelection.current = true;
+            }}
+            onDragEnd={({ active, over }) => {
+              if (!over || active.id === over.id) return;
+              const from = keys.indexOf(String(active.id));
+              const to = keys.indexOf(String(over.id));
+              if (from < 0 || to < 0) return;
+              const moved = arrayMove(keys, from, to);
+              setOrder((saved) => {
+                const visible = new Set(keys);
+                const slots = [...saved, ...keys.filter((key) => !saved.includes(key))];
+                let index = 0;
+                return slots.map((key) => (visible.has(key) ? moved[index++]! : key));
+              });
+            }}
+          >
+            <SortableContext items={keys} strategy={verticalListSortingStrategy}>
+              <ComboboxListVirtualized aria-label={gt`Projects`} aria-multiselectable>
+                {(item: (typeof items)[number]) => {
+                  const { value, label, project } = item;
+                  const selected = project
+                    ? props.selection.includes(value)
+                    : value === "all" && props.selection.length === 0;
+                  const row = (
+                    <ComboboxItem
+                      key={value}
+                      value={item}
+                      hideIndicator
+                      selectedFill={false}
+                      aria-label={label}
+                      aria-selected={selected}
+                      onContextMenu={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        if (project) settings(project);
+                        else if (value === "all") props.onSelect([]);
+                      }}
+                    >
+                      <span className="relative grid size-8 shrink-0 place-items-center">
+                        {project ? (
+                          <ProjectFavicon
+                            project={project}
+                            fallbackProjects={groupIconFallbacks(project.memberProjects, project)}
+                            className="size-8"
+                          />
+                        ) : value === "all" ? (
+                          <FolderIcon className="size-5" />
+                        ) : (
+                          <FolderPlusIcon className="size-5" />
+                        )}
+                        {selected ? (
+                          <span
+                            className={cn(
+                              "pointer-events-none absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full ring-2 ring-sidebar",
+                              props.paused
+                                ? "bg-muted text-muted-foreground"
+                                : "bg-primary text-primary-foreground",
+                            )}
+                          >
+                            <CheckIcon
+                              aria-hidden
+                              className="size-2.5 text-inherit"
+                              strokeWidth={4}
+                            />
+                          </span>
+                        ) : null}
+                      </span>
+                      {expanded ? (
+                        <>
+                          <span className="min-w-0 truncate text-sm">{label}</span>
+                          {project && props.showEnvironments ? (
+                            <ProjectEnvironmentBadge
+                              group={project}
+                              primaryEnvironmentId={primaryEnvironmentId}
+                              machineByEnvironmentId={environmentMachines}
+                            />
+                          ) : null}
+                          {project ? (
+                            <ProjectRowActions
+                              pin={
+                                canPinProjectGroup(project) ? (
+                                  <ProjectPinButton
+                                    name={label}
+                                    pinned={project.pinned}
+                                    shortcutLabel={shortcutLabelForCommand(
+                                      props.keybindings,
+                                      "thread.pin",
+                                    )}
+                                    onToggle={() => toggleProjectGroupPin(project)}
+                                  />
+                                ) : null
+                              }
+                              settings={
+                                <Button
+                                  size="icon-xs"
+                                  variant="ghost-muted"
+                                  tabIndex={-1}
+                                  aria-hidden="true"
+                                  title={gt`Project settings for ${{ project: label }}`}
+                                  onPointerDown={(event) => event.stopPropagation()}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    settings(project);
+                                  }}
+                                >
+                                  <SettingsIcon className="size-3.5" />
+                                </Button>
+                              }
+                            />
+                          ) : null}
+                        </>
+                      ) : null}
+                    </ComboboxItem>
+                  );
+                  return project ? (
+                    <SortableProjectIcon key={value} id={value}>
+                      {row}
+                    </SortableProjectIcon>
+                  ) : (
+                    row
+                  );
+                }}
+              </ComboboxListVirtualized>
+            </SortableContext>
+          </DndContext>
+        </div>
+      </Combobox>
+      <div className="shrink-0 border-t border-sidebar-border p-2">
+        <SidebarMenuButton
+          type="button"
+          aria-label={toggleLabel}
+          aria-pressed={props.selection.length > 0 && !props.paused}
+          disabled={props.selection.length === 0}
+          title={props.paused ? gt`Resume project filter` : gt`Pause project filter`}
+          onClick={props.onToggle}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            props.onSelect([]);
+          }}
+        >
+          {props.paused || props.selection.length === 0 ? (
+            <FunnelXIcon className="size-5" />
+          ) : (
+            <FunnelIcon className="size-5 text-primary" />
+          )}
+          {expanded ? (
+            <span>{props.paused ? gt`Resume project filter` : gt`Pause project filter`}</span>
+          ) : null}
+        </SidebarMenuButton>
+      </div>
+    </aside>
+  );
+}

@@ -29,7 +29,7 @@ import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { cdp, page, userEvent } from "vite-plus/test/browser";
 import { useState } from "react";
 
 import { act, fakeTimers, render, stubGlobal } from "../../test/render";
@@ -1082,7 +1082,7 @@ it("toggles the sidebar project filter when a thread's project icon is clicked",
   using stack = new DisposableStack();
   const { sidebarProjectScopeKeys, setSidebarProjectScopeKeys } = useUiStateStore.getState();
   stack.defer(() => setSidebarProjectScopeKeys(sidebarProjectScopeKeys));
-  const projects = [project("first"), project("second")];
+  const projects = [project("first"), project("second"), project("third")];
   vi.mocked(useProjects).mockReturnValue(projects);
   vi.mocked(useQuietThreadShells).mockReturnValue(
     projects.map((p, index) => threadShell(p.id, index)),
@@ -1102,8 +1102,99 @@ it("toggles the sidebar project filter when a thread's project icon is clicked",
   await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
 
   await userEvent.click(screen.getByRole("button", { name: "Filter by first", exact: true }));
-  await userEvent.click(screen.getByLabelText("Projects: first"), {
-    button: "right",
-  });
+  const rail = screen.getByRole("complementary", { name: "Projects" });
+  await userEvent.click(rail.getByRole("option", { name: "second" }), { modifiers: ["Shift"] });
   await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
+  await expect.element(screen.getByText("Thread 2", { exact: true })).not.toBeInTheDocument();
+
+  const toggle = rail.getByRole("button", { name: "Project filter" });
+  await toggle.click();
+  await expect.element(screen.getByText("Thread 2", { exact: true }).first()).toBeVisible();
+  await toggle.click();
+  await expect.element(screen.getByText("Thread 2", { exact: true })).not.toBeInTheDocument();
+  await expect
+    .element(rail.getByRole("option", { name: "first" }))
+    .toHaveAttribute("aria-selected", "true");
+  await expect
+    .element(rail.getByRole("option", { name: "second" }))
+    .toHaveAttribute("aria-selected", "true");
+
+  const search = rail.getByRole("combobox", { name: "Search projects" });
+  await search.fill("third");
+  await expect.element(rail.getByRole("option")).toHaveLength(1);
+  await userEvent.keyboard("{Enter}");
+  await expect.element(screen.getByText("Thread 2", { exact: true }).first()).toBeVisible();
+  await expect.element(screen.getByText("Thread 1", { exact: true })).not.toBeInTheDocument();
+  await userEvent.click(toggle, { button: "right" });
+  await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
+});
+
+it("reorders project icons without selecting them or shifting thread titles on hover", async () => {
+  await using _viewport = await useDesktopViewport();
+  using stack = new DisposableStack();
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  stack.defer(() => style.remove());
+  const storageKey = "t3code:sidebar-project-rail-order";
+  const previous = localStorage.getItem(storageKey);
+  stack.defer(() =>
+    previous === null
+      ? localStorage.removeItem(storageKey)
+      : localStorage.setItem(storageKey, previous),
+  );
+  const projects = [project("first"), project("second"), project("third")];
+  vi.mocked(useProjects).mockReturnValue(projects);
+  vi.mocked(useQuietThreadShells).mockReturnValue(
+    projects.map((p, index) => threadShell(p.id, index)),
+  );
+  await using screen = await render(
+    <SidebarProvider>
+      <div className="flex h-screen w-80 flex-col">
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </div>
+    </SidebarProvider>,
+  );
+  const rail = screen.getByRole("complementary", { name: "Projects" });
+  const title = screen.getByText("Thread 0", { exact: true }).first();
+  const before = title.element().getBoundingClientRect().left;
+  const initialSelection = useUiStateStore.getState().sidebarProjectScopeKeys;
+  const first = rail.getByRole("option", { name: "first" });
+  const last = rail.getByRole("option", { name: "third" });
+  await userEvent.hover(first);
+  await expect.element(rail).toHaveAttribute("data-expanded", "true");
+  expect(title.element().getBoundingClientRect().left).toBe(before);
+  await Promise.all(
+    rail
+      .element()
+      .getAnimations()
+      .map((animation) => animation.finished),
+  );
+  const a = first.element().getBoundingClientRect();
+  const b = last.element().getBoundingClientRect();
+  const frame = window.frameElement?.getBoundingClientRect();
+  const mouse = (type: "mousePressed" | "mouseMoved" | "mouseReleased", y: number) =>
+    cdp().send("Input.dispatchMouseEvent", {
+      type,
+      x: (frame?.left ?? 0) + a.left + 16,
+      y: (frame?.top ?? 0) + y,
+      button: "left",
+      buttons: type === "mouseReleased" ? 0 : 1,
+      clickCount: 1,
+    });
+  const top = a.top + a.height / 2;
+  const bottom = b.top + b.height / 2;
+  await mouse("mousePressed", top);
+  await mouse("mouseMoved", top + 8);
+  await mouse("mouseMoved", bottom);
+  await mouse("mouseReleased", bottom);
+  const labels = () =>
+    [...rail.element().querySelectorAll('[role="option"]')].map((row) =>
+      row.getAttribute("aria-label"),
+    );
+  await vi.waitFor(() =>
+    expect(labels()).toEqual(["All projects", "second", "third", "first", "Add project"]),
+  );
+  expect(JSON.parse(localStorage.getItem(storageKey)!)).toHaveLength(3);
+  expect(useUiStateStore.getState().sidebarProjectScopeKeys).toEqual(initialSelection);
 });
