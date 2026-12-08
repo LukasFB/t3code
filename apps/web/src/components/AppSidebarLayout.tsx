@@ -265,6 +265,8 @@ function registerSidebarUndoCommands(
         // A modifier tapped mid-hold leaves the held key repeating.
         if (!MODIFIER_KEYS.has(event.key)) heldUndoKey = null;
         const filterKey =
+          !event.isComposing &&
+          event.keyCode !== 229 &&
           event.ctrlKey &&
           !event.metaKey &&
           !event.altKey &&
@@ -293,22 +295,25 @@ function registerSidebarUndoCommands(
           return false;
         }
         if (isCommandPaletteOpen() || isModelPickerOpen()) return false;
-        const filterUndone =
+        const searchOwnsUndo =
           filterKey &&
-          !event.isComposing &&
-          event.keyCode !== 229 &&
-          readSidebarVisible() &&
-          (command !== "thread.undo" || !threadUndoClaimsShortcut()) &&
-          (filterClaimsShortcut || !isEditableFocused(event.target)) &&
-          !isTerminalFocused() &&
-          !isPreviewFocused() &&
-          !document.querySelector(
-            '[role="dialog"]:not([data-closed]), [role="alertdialog"]:not([data-closed]), dialog[open]',
-          ) &&
+          event.target instanceof HTMLInputElement &&
+          event.target.hasAttribute("data-project-filter-search");
+        const filterUndone =
+          (searchOwnsUndo ||
+            (filterKey &&
+              readSidebarVisible() &&
+              (command !== "thread.undo" || !threadUndoClaimsShortcut()) &&
+              (filterClaimsShortcut || !isEditableFocused(event.target)) &&
+              !isTerminalFocused() &&
+              !isPreviewFocused() &&
+              !document.querySelector(
+                '[role="dialog"]:not([data-closed]), [role="alertdialog"]:not([data-closed]), dialog[open]',
+              ))) &&
           useUiStateStore.getState().undoSidebarProjectFilter();
         if (filterUndone) {
           useThreadSelectionStore.getState().clearSelection();
-        } else if (command !== "thread.undo" || !undoLatestThreadAction()) {
+        } else if (!searchOwnsUndo && (command !== "thread.undo" || !undoLatestThreadAction())) {
           return false;
         }
         heldUndoKey = event.code;

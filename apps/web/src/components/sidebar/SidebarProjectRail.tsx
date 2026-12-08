@@ -255,6 +255,7 @@ export function SidebarProjectRail(props: {
           <SearchIcon aria-hidden className="size-5 shrink-0 scale-80" />
           <BaseCombobox.Input
             ref={inputRef}
+            data-project-filter-search=""
             aria-label={gt`Search projects`}
             placeholder={gt`Search projects...`}
             render={<SidebarInput nativeInput className="min-w-0 flex-1" />}
