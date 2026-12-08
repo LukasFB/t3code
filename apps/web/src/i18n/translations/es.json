@@ -23108,5 +23108,8 @@
   "cae9a2562d292fb2": "Se elimina cuando cierras sesión en T3 Connect o cambias de cuenta.",
   "d26940b4c84bc412": "No se pudo emparejar directamente",
   "cf60d69dc03bf548": "Esta ruta se modificó o se eliminó durante el emparejamiento.",
-  "7fb949a3145125c8": "Emparejando…"
+  "7fb949a3145125c8": "Emparejando…",
+  "7e7b1333b1da62ac": "Seguimientos sugeridos",
+  "7f2f16a0fd19591b": "Mostrar botones de seguimiento después de una respuesta del asistente.",
+  "3fc3150327fd87bb": "Descartar sugerencias"
 }

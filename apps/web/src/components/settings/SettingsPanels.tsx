@@ -103,6 +103,7 @@ import { DraftInput } from "../ui/draft-input";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
+import { useFollowUpButtons } from "../chat/PromptSuggestions";
 import { ScopedSwitch } from "./ScopedSwitch";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -1254,6 +1255,7 @@ export function GeneralSettingsPanel() {
 }
 
 export function ChatSettingsPanel() {
+  const [followUpButtons, setFollowUpButtons] = useFollowUpButtons();
   const setting = useSearchableSetting();
   const gt = useGT();
   const [desktopPreferences, setDesktopPreferences] = useDesktopPreferences();
@@ -1291,6 +1293,17 @@ export function ChatSettingsPanel() {
         />
       </SettingsSection>
       <SettingsSection id="composer" title={gt`Composer`}>
+        <SettingsRow
+          title={gt`Suggested follow-ups`}
+          description={gt`Show follow-up buttons after an assistant response.`}
+          control={
+            <Switch
+              aria-label={gt`Suggested follow-ups`}
+              checked={followUpButtons}
+              onCheckedChange={setFollowUpButtons}
+            />
+          }
+        />
         <SettingsRow
           {...setting("composer-rich-text")}
           description={gt`Show formatted Markdown as you type.`}

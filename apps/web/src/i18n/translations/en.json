@@ -22818,5 +22818,8 @@
   "cae9a2562d292fb2": "Removed when you sign out of T3 Connect or switch accounts.",
   "d26940b4c84bc412": "Could not pair directly",
   "cf60d69dc03bf548": "This route changed or was removed while pairing.",
-  "7fb949a3145125c8": "Pairing…"
+  "7fb949a3145125c8": "Pairing…",
+  "7e7b1333b1da62ac": "Suggested follow-ups",
+  "7f2f16a0fd19591b": "Show follow-up buttons after an assistant response.",
+  "3fc3150327fd87bb": "Dismiss prompt suggestions"
 }
