@@ -178,6 +178,7 @@ export function AppearanceSettingsPanel() {
       <SettingsSection id="appearance-interface" title={gt`Interface`}>
         <SettingsRow
           {...searchableSetting("censor-project-and-thread-names")}
+          devicePreference
           description={gt`Hide these names on this device while sharing your screen.`}
           control={
             <Switch
