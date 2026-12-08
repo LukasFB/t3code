@@ -373,7 +373,9 @@ function SidebarThreadTooltip({
                 className="size-3 shrink-0"
               />
             ) : null}
-            <div className="min-w-0 truncate text-foreground/75">{projectDisplayName}</div>
+            <div data-private-name className="min-w-0 truncate text-foreground/75">
+              {projectDisplayName}
+            </div>
           </div>
         ) : null}
         {environmentLabel ? (
@@ -1614,6 +1616,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "projectName":
         return props.projectDisplayName ? (
           <span
+            data-private-name
             className={cn(
               "truncate font-normal text-secondary-label text-xs",
               sidebarRowItemFlexClassName(token, titleStretches),

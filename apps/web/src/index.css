@@ -2859,11 +2859,12 @@ code {
 }
 
 [data-censor-names] [data-private-name] {
-  filter: blur(0.35em);
+  filter: blur(0.5em);
 }
 
 [data-censor-names] [data-private-value],
+[data-censor-names] [data-private-value]::selection,
 ::highlight(t3-private-name) {
   color: transparent;
-  text-shadow: 0 0 0.35em var(--foreground);
+  text-shadow: 0 0 0.65em var(--foreground);
 }
