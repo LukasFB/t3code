@@ -23176,5 +23176,17 @@
   "7e7b1333b1da62ac": "Anschlussvorschläge",
   "7f2f16a0fd19591b": "Nach einer Antwort des Assistenten Schaltflächen für Anschlussfragen anzeigen.",
   "3fc3150327fd87bb": "Vorschläge ausblenden",
-  "9267913408c08f4b": ["Konfiguration für ", ["model"], " entfernen"]
+  "9267913408c08f4b": ["Konfiguration für ", ["model"], " entfernen"],
+  "e6be79f30894d7de": "Vorschau: Letzte URL öffnen",
+  "667f4dca29b67bce": [
+    "Enter für Standard, ",
+    ["modifierLabel"],
+    " + Enter für maximale Geschwindigkeit"
+  ],
+  "3da7dea4433f6c94": "Verbirgt diese Namen auf diesem Gerät, wenn du deinen Bildschirm teilst.",
+  "5c265f987ffb82b6": "Projektnamen und Thread-Titel weichzeichnen",
+  "ad5625251cf56473": "Thread: Als ungelesen markieren",
+  "2ca34c1c298d51df": "Thread: Umbenennen",
+  "99f2821d66750b26": "Wähle, wie weitere Nachrichten während eines laufenden Turns zugestellt werden.",
+  "b4e14e0a2368f2a2": "Datenschutz zensieren Bildschirmfreigabe"
 }

@@ -23101,5 +23101,17 @@
   "7e7b1333b1da62ac": "Seguimientos sugeridos",
   "7f2f16a0fd19591b": "Mostrar botones de seguimiento después de una respuesta del asistente.",
   "3fc3150327fd87bb": "Descartar sugerencias",
-  "9267913408c08f4b": ["Eliminar configuración de ", ["model"]]
+  "9267913408c08f4b": ["Eliminar configuración de ", ["model"]],
+  "e6be79f30894d7de": "Vista previa: Abrir la URL más reciente",
+  "667f4dca29b67bce": [
+    "Enter para velocidad estándar, ",
+    ["modifierLabel"],
+    " + Enter para la máxima"
+  ],
+  "3da7dea4433f6c94": "Oculta estos nombres en este dispositivo al compartir la pantalla.",
+  "5c265f987ffb82b6": "Difuminar nombres de proyectos y títulos de hilos",
+  "ad5625251cf56473": "Hilo: marcar como no leído",
+  "2ca34c1c298d51df": "Hilo: cambiar nombre",
+  "99f2821d66750b26": "Elige cómo enviar mensajes de seguimiento durante un turno.",
+  "b4e14e0a2368f2a2": "privacidad censurar compartir pantalla"
 }

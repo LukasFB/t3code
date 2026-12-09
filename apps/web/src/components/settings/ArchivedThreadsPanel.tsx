@@ -275,7 +275,7 @@ export function ArchivedThreadsPanel() {
             contextMenuSourceOf(event),
           );
         }}
-        title={thread.title}
+        title={<span data-private-name>{thread.title}</span>}
         description={
           <span className={hasMultipleEnvironments ? "block truncate" : undefined}>
             {hasMultipleEnvironments ? `${thread.environmentLabel} · ` : null}
@@ -346,7 +346,7 @@ export function ArchivedThreadsPanel() {
           <SettingsSection
             key={key}
             id={index === 0 ? searchableSetting("archive").id : undefined}
-            title={title}
+            title={<span data-private-name>{title}</span>}
             icon={<ProjectFavicon project={project} />}
           >
             {Array.from(

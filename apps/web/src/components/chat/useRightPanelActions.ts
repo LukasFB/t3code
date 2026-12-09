@@ -34,7 +34,7 @@ import {
 import { requestWorkspaceContentFocus, requestWorkspaceFocus } from "../../lib/workspaceFocus";
 import { setActivePreviewTab } from "../../previewStateStore";
 import { isBrowserSettingsReadError } from "../../browser/openFileInPreview";
-import { addBrowserSurface } from "../preview/addBrowserSurface";
+import { addBrowserSurface, openRecentBrowserSurface } from "../preview/addBrowserSurface";
 import { focusActivePanelTerminal, focusTerminal } from "../../lib/terminalFocus";
 import { subscribePreviewAction } from "../preview/previewActionBus";
 import {
@@ -354,6 +354,23 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   );
 
   const shortcuts = {
+    "preview.openRecent": ({ event }) => {
+      if (!activeThreadRef || !isServerThread || !browserAvailable || !canOperatePreview)
+        return false;
+      if (event.repeat) return;
+      void openRecentBrowserSurface({ threadRef: activeThreadRef, openPreview }).then((result) => {
+        if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: m(msg("Unable to open browser")),
+            description:
+              thrownErrorMessage(squashAtomCommandFailure(result), m) ??
+              m(msg("An error occurred.")),
+          }),
+        );
+      });
+    },
     "rightPanel.toggle": () => toggleRightPanel(),
     "rightPanel.toggleMaximized": ({ event }) => {
       if (!event.repeat) toggleRightPanelMaximized();

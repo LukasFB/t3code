@@ -22815,5 +22815,13 @@
   "7e7b1333b1da62ac": "Suggested follow-ups",
   "7f2f16a0fd19591b": "Show follow-up buttons after an assistant response.",
   "3fc3150327fd87bb": "Dismiss prompt suggestions",
-  "9267913408c08f4b": ["Remove ", ["model"], " configuration"]
+  "9267913408c08f4b": ["Remove ", ["model"], " configuration"],
+  "e6be79f30894d7de": "Preview: Open Most Recent URL",
+  "667f4dca29b67bce": ["Enter for Standard, ", ["modifierLabel"], " + Enter for fastest"],
+  "3da7dea4433f6c94": "Hide these names on this device while sharing your screen.",
+  "5c265f987ffb82b6": "Blur project names and thread titles",
+  "ad5625251cf56473": "Thread: Mark Unread",
+  "2ca34c1c298d51df": "Thread: Rename",
+  "99f2821d66750b26": "Choose how to deliver follow-ups while a turn is running.",
+  "b4e14e0a2368f2a2": "privacy censor screen sharing"
 }

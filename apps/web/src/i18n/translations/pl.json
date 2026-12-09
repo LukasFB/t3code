@@ -24742,5 +24742,17 @@
   "7e7b1333b1da62ac": "Sugerowane dalsze kroki",
   "7f2f16a0fd19591b": "Pokazuj przyciski dalszych kroków po odpowiedzi asystenta.",
   "3fc3150327fd87bb": "Ukryj sugestie",
-  "9267913408c08f4b": ["Usuń konfigurację modelu ", ["model"]]
+  "9267913408c08f4b": ["Usuń konfigurację modelu ", ["model"]],
+  "e6be79f30894d7de": "Podgląd: otwórz ostatni adres URL",
+  "667f4dca29b67bce": [
+    "Enter wybiera standardową szybkość, a ",
+    ["modifierLabel"],
+    " + Enter najszybszą"
+  ],
+  "3da7dea4433f6c94": "Ukryj te nazwy na tym urządzeniu podczas udostępniania ekranu.",
+  "5c265f987ffb82b6": "Rozmyj nazwy projektów i tytuły wątków",
+  "ad5625251cf56473": "Wątek: Oznacz jako nieprzeczytany",
+  "2ca34c1c298d51df": "Wątek: Zmień nazwę",
+  "99f2821d66750b26": "Wybierz sposób wysyłania kolejnych wiadomości podczas trwającej tury.",
+  "b4e14e0a2368f2a2": "prywatność cenzura udostępnianie ekranu"
 }

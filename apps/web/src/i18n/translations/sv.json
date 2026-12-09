@@ -22950,5 +22950,17 @@
   "7e7b1333b1da62ac": "Föreslagna nästa steg",
   "7f2f16a0fd19591b": "Visa knappar för nästa steg efter ett svar från assistenten.",
   "3fc3150327fd87bb": "Dölj förslag",
-  "9267913408c08f4b": ["Ta bort konfigurationen för ", ["model"]]
+  "9267913408c08f4b": ["Ta bort konfigurationen för ", ["model"]],
+  "e6be79f30894d7de": "Förhandsvisning: Öppna senaste URL",
+  "667f4dca29b67bce": [
+    "Enter för standardhastighet, ",
+    ["modifierLabel"],
+    " + Enter för högsta hastighet"
+  ],
+  "3da7dea4433f6c94": "Dölj dessa namn på den här enheten när du delar skärmen.",
+  "5c265f987ffb82b6": "Sudda ut projektnamn och trådrubriker",
+  "ad5625251cf56473": "Tråd: markera som oläst",
+  "2ca34c1c298d51df": "Tråd: byt namn",
+  "99f2821d66750b26": "Välj hur uppföljningar skickas under en pågående tur.",
+  "b4e14e0a2368f2a2": "integritet censur skärmdelning"
 }

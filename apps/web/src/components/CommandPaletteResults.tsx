@@ -235,6 +235,9 @@ function CommandPaletteResultContent({
           {item.titleLeadingContent}
           <span
             className="truncate"
+            data-private-name={
+              item.threadRef || (item.kind === "action" && item.pin) ? true : undefined
+            }
             dir={typeof title === "string" ? textDirection(title) : undefined}
           >
             {title}
