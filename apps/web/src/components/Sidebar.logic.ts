@@ -207,7 +207,11 @@ export const animateSidebarLayoutChanges: AnimateLayoutChanges = (args) =>
 
 // Snoozed rows cannot accept drops without a wake time. Working rows only drag out as chat context.
 
-export type SidebarSection = ThreadListSection;
+export type SidebarSection = ThreadListSection | "waiting";
+
+export function isSnoozedSection(section: SidebarSection): section is "snoozed" | "waiting" {
+  return section === "snoozed" || section === "waiting";
+}
 
 const SIDEBAR_MARKER_PREFIX = "sidebar-marker-";
 
@@ -218,6 +222,7 @@ export type SidebarListMarker =
   | "pinned-divider"
   | "working-header"
   | "snoozed-header"
+  | "waiting-header"
   | "settled-header";
 
 export function sidebarMarkerId(marker: SidebarListMarker): string {
@@ -255,6 +260,7 @@ function sectionAtSidebarSlot(items: readonly SidebarListItem[], index: number):
     if (item.marker === "pinned-divider") section = "active";
     else if (item.marker === "working-header") section = "working";
     else if (item.marker === "snoozed-header") section = "snoozed";
+    else if (item.marker === "waiting-header") section = "waiting";
     else if (item.marker === "settled-header") section = "settled";
   }
   return section;
@@ -319,7 +325,7 @@ export function resolveSidebarDropTarget(
   }
   const moved = [...rest.slice(0, at), ...block, ...rest.slice(at)];
   const section = sectionAtSidebarSlot(moved, at);
-  if (section === "working" || section === "snoozed") return null;
+  if (section === "working" || isSnoozedSection(section)) return null;
   if (active.kind === "group" && (section !== active.section || section === "settled")) return null;
   const pinnedOrder: string[] = [];
   const activeOrder: string[] = [];
@@ -333,6 +339,7 @@ export function resolveSidebarDropTarget(
       else if (
         item.marker === "working-header" ||
         item.marker === "snoozed-header" ||
+        item.marker === "waiting-header" ||
         item.marker === "settled-header"
       )
         break;
@@ -437,7 +444,7 @@ export function resolveSidebarDropVerb(
   from: SidebarSection,
   to: SidebarSection | null,
 ): SidebarDropVerb | null {
-  if (to === null || to === from || to === "working" || to === "snoozed") return null;
+  if (to === null || to === from || to === "working" || isSnoozedSection(to)) return null;
   if (to === "pinned") return "pin";
   if (to === "settled") return "settle";
   if (from === "pinned") return "unpin";
@@ -648,7 +655,7 @@ export function planSidebarThreadDrop(input: {
         assignments,
         unpin: activePinned,
         unsettle: activeSettled,
-        unsnooze: activeSection === "snoozed",
+        unsnooze: isSnoozedSection(activeSection),
       };
     }
     case "settled":

@@ -32,12 +32,10 @@ export function CollapsibleSectionHeader({
         tones[tone].label,
       )}
     >
-      <span className="min-w-0 truncate">{children}</span>
-      <span
-        aria-hidden
-        // A header with a trailing count drops its rule so it doesn't read as a leader.
-        className={cn("h-px min-w-2 flex-1", tones[tone].line, accessory && "invisible")}
-      />
+      <span className={cn("min-w-0 truncate", accessory && "me-auto")}>{children}</span>
+      {accessory == null ? (
+        <span aria-hidden className={cn("h-px min-w-2 flex-1", tones[tone].line)} />
+      ) : null}
       {accessory}
       <ChevronDownIcon
         aria-hidden

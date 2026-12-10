@@ -6,16 +6,13 @@ import {
   SnoozePresetDay,
   type SnoozePresetSetting,
 } from "@t3tools/contracts/settings";
-import {
-  resolveSnoozePreset,
-  resolveSnoozePresets,
-  snoozePresetId,
-} from "@t3tools/client-runtime/state/thread-settled";
+import { resolveSnoozePreset, snoozePresetId } from "@t3tools/client-runtime/state/thread-settled";
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import { msg, T, useGT, useLocale, useMessages, Var, plural, type Msg } from "gt-react";
 import { PlusIcon, XIcon } from "lucide-react";
 
+import { resolveWebSnoozePresets } from "../Sidebar.snooze";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { reconcileSnoozeDraft, sortSnoozeRows } from "./SnoozePresetsSettings.logic";
@@ -272,7 +269,11 @@ function SnoozePresetList(props: {
     return { tone: "menu", label: resolved.label, when: resolved.whenLabel } as const;
   });
 
-  const menuPresets = resolveSnoozePresets(now, { presets: props.presets, formatTime, locale }, m);
+  const menuPresets = resolveWebSnoozePresets(
+    now,
+    { presets: props.presets, formatTime, locale },
+    m,
+  );
   const repeatedLabels = new Set(
     menuPresets
       .map((preset) => preset.label)

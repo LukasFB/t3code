@@ -44,6 +44,7 @@ import type { ChatShortcutCommands } from "./useChatShortcuts";
 import { canMarkLatestRunUnread } from "../threadActionMenu.logic";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR } from "./composerFocusRedirect";
+import { WAITING_FOR_EXTERNAL } from "../Sidebar.snooze";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { type SetStateAction, useRef, useState } from "react";
@@ -664,10 +665,9 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   const settledAt = activeThreadShell?.settledAt ?? null;
   // Same rounding as the sidebar's snoozed shelf, so both read the same hour.
   const snoozeNow = `${nowMinute}:00.000Z`;
+  const waitingForExternal = snoozedUntil !== null && isIndefiniteSnooze(snoozedUntil);
   const snoozeWake =
-    snoozedUntil &&
-    !isIndefiniteSnooze(snoozedUntil) &&
-    Date.parse(snoozedUntil) > Date.parse(snoozeNow)
+    snoozedUntil && !waitingForExternal && Date.parse(snoozedUntil) > Date.parse(snoozeNow)
       ? snoozeWakeLabel(snoozedUntil, { now: snoozeNow }, messages)
       : null;
   const threadStatusLine = activeThreadSnoozed ? (
@@ -675,9 +675,11 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       <ThreadStatusLine
         icon={<AlarmClockIcon />}
         label={
-          snoozeWake
-            ? gt`Snoozed, ${{ remaining: snoozeWake }} left`
-            : gt({ context: "thread status" })`Snoozed`
+          waitingForExternal
+            ? messages(WAITING_FOR_EXTERNAL)
+            : snoozeWake
+              ? gt`Snoozed, ${{ remaining: snoozeWake }} left`
+              : gt({ context: "thread status" })`Snoozed`
         }
         clockMinute={nowMinute}
         actionLabel={isUnsnoozing ? gt`Waking...` : gt`Wake now`}

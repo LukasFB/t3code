@@ -36,6 +36,7 @@ import {
 import { cn } from "~/lib/utils";
 import {
   animateSidebarLayoutChanges,
+  isSnoozedSection,
   resolveSidebarFolderDot,
   type SidebarSection,
   type ThreadGroupDestination,
@@ -209,7 +210,7 @@ export function SidebarThreadGroup(props: {
   const gt = useGT();
   const { group, active, collapsed, members, id, section } = props.outline;
   const settled = section === "settled";
-  const snoozed = section === "snoozed";
+  const snoozed = isSnoozedSection(section);
   const m = useMessages();
   const [presets, setPresets] = useState<readonly SnoozePreset[]>([]);
   const [destinations, setDestinations] = useState<readonly ThreadGroupDestination[]>([]);

@@ -6,6 +6,7 @@ import {
   resolveSnoozePresets as resolveSharedSnoozePresets,
   snoozeWakeLabel,
   type SnoozePreset,
+  type SnoozePresetOptions,
 } from "@t3tools/client-runtime/state/thread-settled";
 
 import { m, type MessageResolver } from "../i18n/messages";
@@ -17,6 +18,18 @@ import { toastManager } from "./ui/toast";
 
 export { snoozeWakeLabel, type SnoozePreset };
 
+export const WAITING_FOR_EXTERNAL = msg("Waiting for external");
+
+export function resolveWebSnoozePresets(
+  now: Date,
+  options: SnoozePresetOptions,
+  resolve: MessageResolver,
+) {
+  return resolveSharedSnoozePresets(now, options, resolve).map((preset) =>
+    preset.id === "indefinite" ? { ...preset, label: resolve(WAITING_FOR_EXTERNAL) } : preset,
+  );
+}
+
 /** The snooze menu for a thread, from its environment's presets, read when the menu opens. */
 export function resolveSnoozePresets(
   now: Date,
@@ -24,7 +37,7 @@ export function resolveSnoozePresets(
   environmentId: EnvironmentId,
   resolve: MessageResolver = m,
 ): ReadonlyArray<SnoozePreset> {
-  return resolveSharedSnoozePresets(now, snoozeOptions(timestampFormat, environmentId), resolve);
+  return resolveWebSnoozePresets(now, snoozeOptions(timestampFormat, environmentId), resolve);
 }
 
 /** A shown menu choice as picked; see the shared `pickSnoozePreset`. */
