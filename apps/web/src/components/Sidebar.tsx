@@ -31,7 +31,6 @@ import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-
 import {
   canSnooze,
   effectiveSnoozed,
-  isIndefiniteSnooze,
   threadWokeAt,
 } from "@t3tools/client-runtime/state/thread-settled";
 import {
@@ -237,6 +236,7 @@ import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import {
   WAITING_FOR_EXTERNAL,
+  isWaitingForExternal,
   pickSnoozePreset,
   resolveSnoozePresets,
   snoozeWakeLabel,
@@ -522,12 +522,11 @@ function useSidebarThreads(input: {
 
   const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
     partition;
-  const timedSnoozedThreads: EnvironmentThreadShell[] = [];
+  const regularSnoozedThreads: EnvironmentThreadShell[] = [];
   const waitingThreads: EnvironmentThreadShell[] = [];
   for (const thread of snoozedThreads) {
-    if (thread.snoozedUntil != null && isIndefiniteSnooze(thread.snoozedUntil))
-      waitingThreads.push(thread);
-    else timedSnoozedThreads.push(thread);
+    if (isWaitingForExternal(thread.snoozedUntil)) waitingThreads.push(thread);
+    else regularSnoozedThreads.push(thread);
   }
   const visibleWaitingThreads = waitingShelfExpanded
     ? waitingThreads
@@ -543,7 +542,7 @@ function useSidebarThreads(input: {
   });
   const shelves = deriveThreadListShelves({
     workingThreads,
-    snoozedThreads: timedSnoozedThreads,
+    snoozedThreads: regularSnoozedThreads,
     settledThreads,
     workingShelfExpanded,
     snoozedShelfExpanded,
@@ -604,7 +603,7 @@ function useSidebarThreads(input: {
     [pinnedThreads, "pinned"],
     [activeThreads, "active"],
     [workingThreads, "working"],
-    [timedSnoozedThreads, "snoozed"],
+    [regularSnoozedThreads, "snoozed"],
     [waitingThreads, "waiting"],
     [settledThreads, "settled"],
   ] as const) {
@@ -635,7 +634,7 @@ function useSidebarThreads(input: {
     toggleSnoozedShelf: () => setSnoozedShelfExpanded((value) => !value),
     waitingShelfExpanded,
     toggleWaitingShelf: () => setWaitingShelfExpanded((value) => !value),
-    timedSnoozedCount: timedSnoozedThreads.length,
+    regularSnoozedCount: regularSnoozedThreads.length,
     waitingCount: waitingThreads.length,
     visibleWaitingThreads,
     workingShelfExpanded,
@@ -799,7 +798,7 @@ function isOptimisticDropReleased(input: {
     return true;
   }
   const canonicalSection = effectiveSnoozed(thread, { now })
-    ? thread.snoozedUntil && isIndefiniteSnooze(thread.snoozedUntil)
+    ? isWaitingForExternal(thread.snoozedUntil)
       ? "waiting"
       : "snoozed"
     : thread.settledOverride === "settled"
@@ -1374,7 +1373,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     toggleSnoozedShelf,
     waitingShelfExpanded,
     toggleWaitingShelf,
-    timedSnoozedCount,
+    regularSnoozedCount,
     waitingCount,
     visibleWaitingThreads,
     workingShelfExpanded,
@@ -2229,7 +2228,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       items.push({ kind: "marker", marker: "working-header" });
       items.push(...rowsOf(visibleWorkingThreads, "working"));
     }
-    if (timedSnoozedCount > 0) {
+    if (regularSnoozedCount > 0) {
       items.push({ kind: "marker", marker: "snoozed-header" });
       items.push(...rowsOf(visibleSnoozedThreads, "snoozed"));
     }
@@ -2332,7 +2331,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     settledExpanded: settledShelfExpanded,
     settledVisibleCount,
     routeThreadKey: routeRowThreadKey,
-    snoozedThreadCount: timedSnoozedCount,
+    snoozedThreadCount: regularSnoozedCount,
     waitingThreadCount: waitingCount,
   });
   const operableEnvironments = useEnvironmentsWithScope(
@@ -4049,7 +4048,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 marker="snoozed-header"
                                 className={cn(workingThreads.length === 0 && "mt-auto")}
                                 label={gt({ context: "sidebar section" })`Snoozed`}
-                                count={timedSnoozedCount}
+                                count={regularSnoozedCount}
                                 toggle={{
                                   expanded: snoozedShelfExpanded,
                                   onToggle: toggleSnoozedShelf,
@@ -4063,7 +4062,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 key="waiting-shelf-header"
                                 marker="waiting-header"
                                 className={cn(
-                                  workingThreads.length + timedSnoozedCount === 0 && "mt-auto",
+                                  workingThreads.length + regularSnoozedCount === 0 && "mt-auto",
                                 )}
                                 label={messages(WAITING_FOR_EXTERNAL)}
                                 count={waitingCount}

@@ -10,6 +10,10 @@ import {
   canSnooze,
   effectiveSnoozed,
   hasUnseenRunFailure,
+  IndefiniteSnoozeCategory,
+  indefiniteSnoozeCategory,
+  indefiniteSnoozeUntil,
+  snoozeWakeLabel,
   resolveSnoozePresets,
   threadWokeAt,
   isThreadWokeUnseen,
@@ -240,6 +244,20 @@ describe("threadWokeAt", () => {
     expect(effectiveSnoozed(shell, { now: NOW })).toBe(false);
     expect(threadWokeAt(shell, { now: NOW })).toBe("2026-04-10T11:00:00.000Z");
   });
+});
+
+it("preserves stored category IDs and the indefinite wake label on older clients", () => {
+  for (const [category, persisted] of [
+    [IndefiniteSnoozeCategory.Standard, "9999-12-31T23:59:59.000Z"],
+    [IndefiniteSnoozeCategory.WaitingForExternal, "9999-12-31T23:59:59.001Z"],
+  ] as const) {
+    expect(indefiniteSnoozeUntil(category)).toBe(persisted);
+    expect(indefiniteSnoozeCategory(persisted)).toBe(category);
+    expect(snoozeWakeLabel(persisted, { now: NOW })).toBe("∞");
+  }
+  expect(indefiniteSnoozeCategory(FUTURE_WAKE)).toBeNull();
+  expect(indefiniteSnoozeCategory(null)).toBeNull();
+  expect(indefiniteSnoozeCategory("9999-12-31T23:59:59Z")).toBe(IndefiniteSnoozeCategory.Standard);
 });
 
 describe("resolveSnoozePresets", () => {

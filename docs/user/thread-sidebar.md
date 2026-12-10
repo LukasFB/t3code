@@ -90,7 +90,7 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web, deskt
 
 ### Snooze options
 
-Customize presets in **Settings → Threads → Snooze options** (durations like `3 hours` or times like `9:00 PM tomorrow`), or pick **Snooze → Custom…** for an exact date/time or duration. In this custom frontend, **Snooze → Waiting for external** puts the thread in its own sidebar section until you wake it or an approval, question, error, or new message wakes it. The standard frontend and mobile show the same thread under **Snoozed** as **Indefinitely**. Choose **Wake thread** to bring a thread back early.
+Customize presets in **Settings → Threads → Snooze options** (durations like `3 hours` or times like `9:00 PM tomorrow`), or pick **Snooze → Custom…** for an exact date/time or duration. **Indefinitely** keeps the thread under **Snoozed** without a timer. In this custom frontend, choose **Waiting for external** to park it in a separate section instead. The standard frontend and mobile show both choices under **Snoozed**. Approvals, questions, errors, or new messages can wake either kind of thread. Choose **Wake thread** to bring a thread back early.
 
 ## Link a pull request
 
