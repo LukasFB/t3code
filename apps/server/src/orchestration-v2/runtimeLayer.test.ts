@@ -2010,6 +2010,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
           threadId,
           messageId: MessageId.make(`${threadId}:${name}`),
           text: `Queued ${name}.`,
+          turnSpeed: name === "selected" ? { id: "serviceTier", value: "priority" } : undefined,
           attachments: [],
           dispatchMode: { type: "queue_after_active" },
         });
@@ -2108,6 +2109,12 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
         started?.type === "run.updated" ? started.payload.id : undefined,
         selectedRun.id,
       );
+      assert.deepEqual(started?.type === "run.updated" && started.payload.modelSelection, {
+        ...modelSelection,
+        options: [{ id: "serviceTier", value: "priority" }],
+      });
+      const after = yield* orchestrator.getThreadProjection(threadId);
+      assert.deepEqual(after.thread.modelSelection, modelSelection);
     }),
   );
 

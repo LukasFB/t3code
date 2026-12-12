@@ -20,6 +20,8 @@ import { ChevronDownIcon } from "lucide-react";
 import {
   memo,
   useEffect,
+  useImperativeHandle,
+  type Ref,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -54,10 +56,17 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+export interface ChatHeaderHandle {
+  startRename: () => void;
+}
+
 interface ChatHeaderProps {
+  ref?: Ref<ChatHeaderHandle>;
   activeThreadEnvironmentId: EnvironmentId;
   activeThreadId: ThreadId;
   activeThreadTitle: string;
+  renamingTitle: string | null;
+  onRenamingTitleChange: (title: string | null) => void;
   activeThreadLinkOrigin?: string | null | undefined;
   isServerThread: boolean;
   activeProject: EnvironmentProject | null;
@@ -81,9 +90,12 @@ function resolveRenameCommit(input: {
 }
 
 export const ChatHeader = memo(function ChatHeader({
+  ref,
   activeThreadEnvironmentId,
   activeThreadId,
   activeThreadTitle,
+  renamingTitle,
+  onRenamingTitleChange: setRenaming,
   activeThreadLinkOrigin,
   isServerThread,
   activeProject,
@@ -116,25 +128,6 @@ export const ChatHeader = memo(function ChatHeader({
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
   });
-  const [renaming, setRenaming] = useState<{
-    threadId: ThreadId;
-    environmentId: EnvironmentId;
-    title: string;
-  } | null>(null);
-  if (
-    renaming !== null &&
-    (renaming.threadId !== activeThreadId ||
-      renaming.environmentId !== activeThreadEnvironmentId ||
-      !canOperateThread)
-  ) {
-    setRenaming(null);
-  }
-  const renamingTitle =
-    canOperateThread &&
-    renaming?.threadId === activeThreadId &&
-    renaming.environmentId === activeThreadEnvironmentId
-      ? renaming.title
-      : null;
   const isRenamingTitle = renamingTitle !== null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the breadcrumb list DOM via ResizeObserver, a frame and font loads to collapse the parent title
   useEffect(() => {
@@ -180,17 +173,15 @@ export const ChatHeader = memo(function ChatHeader({
   const titleButtonRef = useRef<HTMLButtonElement>(null);
   const startRename = () => {
     if (
+      isRenamingTitle ||
       !isServerThread ||
       !readEnvironmentScope(activeThreadEnvironmentId, AuthOrchestrationOperateScope)
     )
       return;
     renameCommittedRef.current = false;
-    setRenaming({
-      environmentId: activeThreadEnvironmentId,
-      threadId: activeThreadId,
-      title: activeThreadTitle,
-    });
+    setRenaming(activeThreadTitle);
   };
+  useImperativeHandle(ref, () => ({ startRename }));
   const closeRename = () => {
     flushSync(() => setRenaming(null));
     titleButtonRef.current?.focus({ preventScroll: true });
@@ -278,6 +269,7 @@ export const ChatHeader = memo(function ChatHeader({
     <>
       <ProjectFavicon project={activeProject} className="size-3.5" />
       <MiddleTruncate
+        data-private-name
         data-slot="workspace-breadcrumb-text"
         value={activeProjectName ?? ""}
         showTitle={false}
@@ -306,7 +298,7 @@ export const ChatHeader = memo(function ChatHeader({
                   render={
                     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-muted-foreground" />
                   }
-                  label={activeProjectName}
+                  label={<span data-private-name>{activeProjectName}</span>}
                 >
                   {projectLabel}
                 </SharedTooltipTrigger>
@@ -321,11 +313,11 @@ export const ChatHeader = memo(function ChatHeader({
                     />
                   }
                   label={
-                    <>
+                    <span data-private-name>
                       <T>
                         New thread in <Var>{activeProjectName}</Var>
                       </T>
-                    </>
+                    </span>
                   }
                 >
                   {projectLabel}
@@ -349,9 +341,10 @@ export const ChatHeader = memo(function ChatHeader({
                     className="inline-flex min-w-0 max-w-full cursor-pointer items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   />
                 }
-                label={parentThreadLink.title}
+                label={<span data-private-name>{parentThreadLink.title}</span>}
               >
                 <WorkspaceBreadcrumbText
+                  data-private-name
                   aria-hidden
                   className={collapseParentTitle ? "w-0" : undefined}
                 >
@@ -374,6 +367,7 @@ export const ChatHeader = memo(function ChatHeader({
             <input
               autoFocus
               dir="auto"
+              data-private-name
               aria-label={gt`Thread title`}
               className="min-w-0 flex-1 rounded-sm bg-transparent text-sm font-medium text-foreground outline-none ring-1 ring-inset ring-ring/50 focus:ring-ring"
               defaultValue={renamingTitle}
@@ -404,10 +398,12 @@ export const ChatHeader = memo(function ChatHeader({
                   className="group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 />
               }
-              label={activeThreadTitle}
+              label={<span data-private-name>{activeThreadTitle}</span>}
             >
               <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
-                <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
+                <WorkspaceBreadcrumbText data-private-name>
+                  {activeThreadTitle}
+                </WorkspaceBreadcrumbText>
               </h2>
               <ChevronDownIcon
                 aria-hidden
@@ -424,9 +420,11 @@ export const ChatHeader = memo(function ChatHeader({
                   dir={textDirection(activeThreadTitle)}
                 />
               }
-              label={activeThreadTitle}
+              label={<span data-private-name>{activeThreadTitle}</span>}
             >
-              <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
+              <WorkspaceBreadcrumbText data-private-name>
+                {activeThreadTitle}
+              </WorkspaceBreadcrumbText>
             </SharedTooltipTrigger>
           )}
           {renamingTitle === null && activeThreadLinkOrigin ? (

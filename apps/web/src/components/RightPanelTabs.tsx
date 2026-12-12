@@ -1238,6 +1238,9 @@ function RightPanelTab(
               onClick={(event) => onActivate(surface, event.shiftKey)}
             >
               <span
+                data-private-name={
+                  surface.kind === "thread" || surface.kind === "linked-thread" || undefined
+                }
                 className={cn("truncate", isPreviewFileSurface(surface) && "italic")}
                 dir={sideChatShell === null ? undefined : textDirection(title)}
               >
@@ -1252,6 +1255,8 @@ function RightPanelTab(
                 environmentId={props.environmentId}
                 title={title}
               />
+            ) : surface.kind === "thread" || surface.kind === "linked-thread" ? (
+              <span data-private-name>{title}</span>
             ) : (
               title
             )

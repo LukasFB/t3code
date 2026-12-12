@@ -2868,3 +2868,14 @@ code {
 .messages-timeline-scroll:focus-visible {
   outline: none;
 }
+
+[data-censor-names] [data-private-name] {
+  filter: blur(0.5em);
+}
+
+[data-censor-names] [data-private-value],
+[data-censor-names] [data-private-value]::selection,
+::highlight(t3-private-name) {
+  color: transparent;
+  text-shadow: 0 0 0.65em var(--foreground);
+}

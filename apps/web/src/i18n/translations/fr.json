@@ -23533,5 +23533,17 @@
   "f706aecb14cff5d5": ["Entrée : ", ["tokens"], ", ", ["cached"], " en cache"],
   "4dfea773d58f15a8": ["Entrée : ", ["tokens"]],
   "a9de1f058a7e1f55": ["Sortie : ", ["tokens"]],
-  "eaf3beb8101eccd9": "Aucune sélection"
+  "eaf3beb8101eccd9": "Aucune sélection",
+  "e6be79f30894d7de": "Aperçu : ouvrir la dernière URL",
+  "667f4dca29b67bce": [
+    "Entrée pour la vitesse standard, ",
+    ["modifierLabel"],
+    " + Entrée pour la vitesse maximale"
+  ],
+  "3da7dea4433f6c94": "Masquez ces noms sur cet appareil lorsque vous partagez votre écran.",
+  "5c265f987ffb82b6": "Flouter les noms des projets et les titres des fils",
+  "ad5625251cf56473": "Fil : marquer comme non lu",
+  "2ca34c1c298d51df": "Fil : renommer",
+  "99f2821d66750b26": "Choisissez comment envoyer les messages de suivi pendant un tour.",
+  "b4e14e0a2368f2a2": "confidentialité censurer partage écran"
 }

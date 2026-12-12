@@ -54,6 +54,7 @@ const state = vi.hoisted(() => ({
   worktreeThreadIds: [] as ThreadId[],
   requests: [] as { action: string; environmentId: string; input: { threadId?: string } }[],
   localEffects: [] as string[],
+  censorNames: false,
   confirm: vi.fn<(message: string) => Promise<boolean>>(),
   toasts: [] as string[],
   afterRequest: undefined as ((action: string) => void) | undefined,
@@ -229,6 +230,7 @@ vi.mock("../components/ui/toast", () => ({
 }));
 vi.mock("./useHandleNewThread", () => ({ useNewThreadHandler: () => async () => {} }));
 vi.mock("./useSettings", () => ({
+  getClientSettings: () => ({ censorProjectAndThreadNames: state.censorNames }),
   useClientSettings: (select: (settings: unknown) => unknown) =>
     select({
       sidebarThreadSortOrder: "createdAt",
@@ -333,6 +335,7 @@ function archivedShell(
 }
 
 beforeEach(() => {
+  state.censorNames = false;
   state.serverConfig.shellThreadFamilies = false;
   state.familyLookupFails = false;
   state.familyThreads = [];
@@ -399,6 +402,19 @@ describe("thread action permissions", () => {
     await useThreadActions().confirmAndDeleteThread(target, "Archived release notes");
     expect(state.confirm).toHaveBeenCalledWith(
       expect.stringContaining('Delete thread "Archived release notes"?'),
+      { variant: "destructive" },
+    );
+    expect(state.requests).toEqual([]);
+  });
+
+  it("hides the archived title in the delete confirmation while sharing the screen", async () => {
+    state.censorNames = true;
+    state.threads = [];
+    state.scopes.get(secondary)!.add(AuthOrchestrationOperateScope);
+    state.confirm.mockResolvedValue(false);
+    await useThreadActions().confirmAndDeleteThread(target, "Archived release notes");
+    expect(state.confirm).toHaveBeenCalledWith(
+      expect.not.stringContaining("Archived release notes"),
       { variant: "destructive" },
     );
     expect(state.requests).toEqual([]);

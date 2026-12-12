@@ -1,3 +1,4 @@
+import { maskPrivateNames } from "~/namePrivacyText";
 import { msg } from "gt-react";
 import type { AnyRouter } from "@tanstack/react-router";
 import type { PullRequestReviewGuideResult } from "@t3tools/contracts";
@@ -147,7 +148,11 @@ function watchGuideRun(
     )
       return;
     try {
-      const notification = new Notification(title, { body, tag: `guide:${runKey}`, silent: true });
+      const notification = new Notification(title, {
+        body: maskPrivateNames(body),
+        tag: `guide:${runKey}`,
+        silent: true,
+      });
       notification.addEventListener("click", () => {
         notification.close();
         window.focus();

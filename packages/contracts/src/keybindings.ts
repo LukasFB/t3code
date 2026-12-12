@@ -36,6 +36,8 @@ export type ModelPickerJumpKeybindingCommand =
 
 const THREAD_KEYBINDING_COMMANDS = [
   "thread.stop",
+  "thread.rename",
+  "thread.markUnread",
   "thread.steerQueuedMessage",
   "thread.editQueuedMessage",
   "thread.previous",
@@ -78,6 +80,7 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "pullRequest.copyNumber",
   "diff.toggle",
   "preview.toggle",
+  "preview.openRecent",
   "preview.refresh",
   "preview.focusUrl",
   "preview.zoomIn",

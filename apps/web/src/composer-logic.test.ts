@@ -56,6 +56,8 @@ describe("composerSubmissionIntentForKey", () => {
   };
 
   it.each([
+    ["enter-speed", "one line", false, "standard"],
+    ["enter-speed", "one line", true, "fastest"],
     ["enter", "one line", false, "foreground"],
     ["enter", "one line", true, "next"],
     ["mod-enter-multiline", "one line", false, "foreground"],

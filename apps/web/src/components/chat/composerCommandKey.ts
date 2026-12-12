@@ -268,6 +268,7 @@ export function composerCommandKeyHandler(input: {
       menuIsActive &&
       !event.shiftKey &&
       (submissionIntent === null ||
+        submissionIntent === "standard" ||
         (submissionIntent === "foreground" && !event.metaKey && !event.ctrlKey))
     ) {
       const currentItems = composerMenuItemsRef.current;

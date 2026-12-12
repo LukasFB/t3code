@@ -23267,5 +23267,17 @@
   "f706aecb14cff5d5": ["Indata: ", ["tokens"], ", ", ["cached"], " cachade"],
   "4dfea773d58f15a8": ["Indata: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Utdata: ", ["tokens"]],
-  "eaf3beb8101eccd9": "Inget valt"
+  "eaf3beb8101eccd9": "Inget valt",
+  "e6be79f30894d7de": "Förhandsvisning: Öppna senaste URL",
+  "667f4dca29b67bce": [
+    "Enter för standardhastighet, ",
+    ["modifierLabel"],
+    " + Enter för högsta hastighet"
+  ],
+  "3da7dea4433f6c94": "Dölj dessa namn på den här enheten när du delar skärmen.",
+  "5c265f987ffb82b6": "Sudda ut projektnamn och trådrubriker",
+  "ad5625251cf56473": "Tråd: markera som oläst",
+  "2ca34c1c298d51df": "Tråd: byt namn",
+  "99f2821d66750b26": "Välj hur uppföljningar skickas under en pågående tur.",
+  "b4e14e0a2368f2a2": "integritet censur skärmdelning"
 }

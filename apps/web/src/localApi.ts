@@ -6,6 +6,7 @@ import type {
 } from "@t3tools/contracts";
 import { msg } from "gt-react";
 
+import { maskNativeMenuNames } from "./namePrivacyText";
 import { isWebUrl } from "./browser/webUrl";
 import { requestConfirmDialog } from "./confirmDialog";
 import { dismissContextMenu, showContextMenuFallback } from "./contextMenuFallback";
@@ -64,7 +65,11 @@ export function createLocalApi(): LocalApi {
         source?: ContextMenuSource,
       ): Promise<T | null> => {
         if (window.desktopBridge) {
-          return window.desktopBridge.showContextMenu(items, position, source) as Promise<T | null>;
+          return window.desktopBridge.showContextMenu(
+            maskNativeMenuNames(items),
+            position,
+            source,
+          ) as Promise<T | null>;
         }
         return showContextMenuFallback(items, position, source);
       },

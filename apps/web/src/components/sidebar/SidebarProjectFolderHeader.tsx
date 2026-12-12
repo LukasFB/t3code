@@ -99,6 +99,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           className="size-4 shrink-0"
         />
         <span
+          data-private-name
           className="min-w-0 flex-1 truncate text-sm font-medium text-sidebar-foreground/90"
           dir={textDirection(group.displayName)}
         >

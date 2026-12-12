@@ -23426,5 +23426,17 @@
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " en caché"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Salida: ", ["tokens"]],
-  "eaf3beb8101eccd9": "Ninguna opción seleccionada"
+  "eaf3beb8101eccd9": "Ninguna opción seleccionada",
+  "e6be79f30894d7de": "Vista previa: Abrir la URL más reciente",
+  "667f4dca29b67bce": [
+    "Enter para velocidad estándar, ",
+    ["modifierLabel"],
+    " + Enter para la máxima"
+  ],
+  "3da7dea4433f6c94": "Oculta estos nombres en este dispositivo al compartir la pantalla.",
+  "5c265f987ffb82b6": "Difuminar nombres de proyectos y títulos de hilos",
+  "ad5625251cf56473": "Hilo: marcar como no leído",
+  "2ca34c1c298d51df": "Hilo: cambiar nombre",
+  "99f2821d66750b26": "Elige cómo enviar mensajes de seguimiento durante un turno.",
+  "b4e14e0a2368f2a2": "privacidad censurar compartir pantalla"
 }

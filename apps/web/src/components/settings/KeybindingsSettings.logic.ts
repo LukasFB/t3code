@@ -515,6 +515,7 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "pullRequest.copyNumber": msg("Pull Request: Copy Number"),
   "diff.toggle": msg("Diff: Toggle"),
   "preview.toggle": msg("Preview: Toggle"),
+  "preview.openRecent": msg("Preview: Open Most Recent URL"),
   "preview.refresh": msg("Preview: Refresh"),
   "preview.zoomIn": msg("Preview: Zoom In"),
   "preview.zoomOut": msg("Preview: Zoom Out"),
@@ -551,6 +552,8 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "thread.settle": msg("Thread: Settle"),
   "thread.pin": msg("Thread: Pin"),
   "thread.popout": msg("Thread: Pop Out into Window"),
+  "thread.markUnread": msg("Thread: Mark Unread"),
+  "thread.rename": msg("Thread: Rename"),
   "thread.regenerateTitle": msg("Thread: Regenerate Title"),
   "thread.undo": msg("Thread: Undo"),
 };

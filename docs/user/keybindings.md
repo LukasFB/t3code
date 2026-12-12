@@ -24,6 +24,8 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 
 Configure whether `Enter` sends or requires `mod+Enter` in **Settings → Chat → Send shortcut** (`Shift+Enter` always inserts a newline).
 
+The speed option under **Send shortcut** uses Enter for Standard and Cmd/Ctrl+Enter for the fastest speed the model offers (Ultrafast, then Fast). It applies to one submission. Both shortcuts use the configured follow-up behavior during a run.
+
 In the model picker, use `Left`/`Shift+Tab` to move to the provider list, `Right` to return to search or move into effort levels, and `Up`/`Down`/`Enter` to select.
 
 ## Copy pull request and thread references
@@ -39,6 +41,8 @@ Remap under **Copy Link or Thread** and **Copy Number** in **Settings → Keybin
 - **Diffs** (`mod+f` inside a diff or PR Code tab): Searches all loaded files in the diff, unfolding matching files. Not configurable. Very large uncommitted diffs only search files loaded so far.
 - **PDF** (`preview.find`, default `mod+f`): Search the loaded document with the PDF pane focused. Press Esc to close Find.
 - **Browser page** (`preview.find`, default `mod+f` in a desktop browser tab): Searches the open page. If a page handles `mod+f` itself, use the browser's **⋮** menu. Not supported in web clients or streamed browser tabs.
+
+In **Settings → Keybindings**, assign `preview.openRecent` to reopen the current thread’s most recent browser URL. It selects the existing tab if it is still open, or opens a blank tab if the thread has no browser history.
 
 ## Hardware keyboards on iPad and Android
 

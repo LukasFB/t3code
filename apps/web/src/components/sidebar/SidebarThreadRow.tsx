@@ -371,6 +371,7 @@ function SidebarThreadTooltip({
               />
             ) : null}
             <div
+              data-private-name
               className="min-w-0 truncate text-foreground/75"
               dir={textDirection(projectDisplayName)}
             >
@@ -776,6 +777,7 @@ function ThreadRenameInput(props: {
   };
   return (
     <input
+      data-private-name
       autoFocus
       value={props.title}
       dir="auto"
@@ -1295,6 +1297,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       : "text-secondary-label/70",
               ),
       )}
+      data-private-name
       dir={textDirection(thread.title)}
     >
       {thread.title}
@@ -1568,6 +1571,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "projectName":
         return props.projectDisplayName ? (
           <span
+            data-private-name
             className={cn(
               "truncate font-normal text-secondary-label text-xs",
               sidebarRowItemFlexClassName(token, titleStretches),
@@ -2456,7 +2460,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                     : "text-foreground",
               )}
             >
-              {thread.title}
+              <span data-private-name>{thread.title}</span>
               {isRegeneratingTitle ? (
                 <ActivityShimmerOverlay className="truncate">{thread.title}</ActivityShimmerOverlay>
               ) : null}

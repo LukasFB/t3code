@@ -1,3 +1,7 @@
+import {
+  compileResolvedKeybindingsConfig,
+  mergeWithDefaultKeybindings,
+} from "@t3tools/shared/keybindings";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { ORCHESTRATION_V2_WS_METHODS, ThreadId, WS_METHODS } from "@t3tools/contracts";
@@ -933,4 +937,58 @@ it("a delegated thread names its source by the environment's current name in bot
   await expect
     .element(page.getByText(/^From /), { timeout: 5_000 })
     .toHaveTextContent("From Render scenarios");
+});
+
+it("rename and unread shortcuts ignore closed dialogs but stop for open dialogs and confirmations", async () => {
+  const thread = threadWithHistory("thread-title-dialog-guard", 1);
+  using _environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    keybindings: mergeWithDefaultKeybindings(
+      compileResolvedKeybindingsConfig([
+        { key: "ctrl+shift+r", command: "thread.rename" },
+        { key: "ctrl+shift+u", command: "thread.markUnread" },
+      ]),
+    ),
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  using overlays = new DisposableStack();
+  const dialog = document.createElement("div");
+  document.body.append(dialog);
+  overlays.defer(() => dialog.remove());
+  const composer = screen.getByTestId("composer-editor");
+  const title = screen.getByRole("textbox", { name: "Thread title", exact: true });
+  const unreadCommands = () =>
+    dispatchedCommands().filter(
+      (cmd) => cmd.type === "thread.mark-unread" && cmd.threadId === thread.id,
+    );
+  for (const role of ["alertdialog", "dialog"]) {
+    const before = unreadCommands().length;
+    dialog.setAttribute("role", role);
+    dialog.removeAttribute("data-closed");
+    await composer.click();
+    await userEvent.keyboard("{Control>}{Shift>}r{/Shift}{/Control}");
+    await expect.element(title).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Control>}{Shift>}u{/Shift}{/Control}");
+    expect(unreadCommands()).toHaveLength(before);
+    dialog.setAttribute("data-closed", "");
+    await userEvent.keyboard("{Control>}{Shift>}u{/Shift}{/Control}");
+    await expect.poll(unreadCommands).toHaveLength(before + 1);
+    await userEvent.keyboard("{Control>}{Shift>}r{/Shift}{/Control}");
+    await expect.element(title).toBeVisible();
+    await title.click();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(title).not.toBeInTheDocument();
+  }
 });

@@ -266,7 +266,11 @@ import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
-import { getComposerPromptInjectionState, getComposerReasoningStep } from "./composerProviderState";
+import {
+  composerFastestSpeed,
+  getComposerPromptInjectionState,
+  getComposerReasoningStep,
+} from "./composerProviderState";
 import { readPromptUltrathink } from "./TraitsPicker";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import {
@@ -2886,7 +2890,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const handleSubmitMessage = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     const running = phase === "running" || phase === "connecting";
-    const alternateModifier = isMacPlatform(navigator.platform) ? event.metaKey : event.ctrlKey;
+    const modified = isMacPlatform(navigator.platform) ? event.metaKey : event.ctrlKey;
+    const speedMode = settings.sendShortcut === "enter-speed";
+    const alternateModifier = !speedMode && modified;
     submitComposer(
       event,
       resolveComposerDispatchMode({
@@ -2895,7 +2901,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         activeTurnDefault: followUpBehavior,
         canSteer,
       }),
-      running && alternateModifier ? "alternate" : undefined,
+      speedMode
+        ? modified
+          ? "fastest"
+          : "standard"
+        : running && alternateModifier
+          ? "alternate"
+          : undefined,
     );
   };
   const handleSubmitMessageStable = useStableCallback(handleSubmitMessage);
@@ -4930,6 +4942,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     runId={activeThread?.runtime?.activeRunId ?? null}
                     followUpBehavior={followUpBehavior}
                     canSteer={canSteer}
+                    speedIcon={
+                      settings.sendShortcut === "enter-speed"
+                        ? composerFastestSpeed(
+                            selectedProvider,
+                            selectedModel,
+                            selectedProviderModels,
+                          )?.icon
+                        : undefined
+                    }
+                    speedMode={settings.sendShortcut === "enter-speed"}
                     alternateShortcutLabel={alternateSendShortcutLabel}
                     stopShortcutLabel={stopShortcutLabel}
                     voiceInputActive={voiceInputActive}

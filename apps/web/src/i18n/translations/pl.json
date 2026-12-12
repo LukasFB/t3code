@@ -25072,5 +25072,17 @@
   "f706aecb14cff5d5": ["Wejście: ", ["tokens"], ", ", ["cached"], " z pamięci podręcznej"],
   "4dfea773d58f15a8": ["Wejście: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Wyjście: ", ["tokens"]],
-  "eaf3beb8101eccd9": "Nic nie wybrano"
+  "eaf3beb8101eccd9": "Nic nie wybrano",
+  "e6be79f30894d7de": "Podgląd: otwórz ostatni adres URL",
+  "667f4dca29b67bce": [
+    "Enter wybiera standardową szybkość, a ",
+    ["modifierLabel"],
+    " + Enter najszybszą"
+  ],
+  "3da7dea4433f6c94": "Ukryj te nazwy na tym urządzeniu podczas udostępniania ekranu.",
+  "5c265f987ffb82b6": "Rozmyj nazwy projektów i tytuły wątków",
+  "ad5625251cf56473": "Wątek: Oznacz jako nieprzeczytany",
+  "2ca34c1c298d51df": "Wątek: Zmień nazwę",
+  "99f2821d66750b26": "Wybierz sposób wysyłania kolejnych wiadomości podczas trwającej tury.",
+  "b4e14e0a2368f2a2": "prywatność cenzura udostępnianie ekranu"
 }

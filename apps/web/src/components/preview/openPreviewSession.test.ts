@@ -23,10 +23,11 @@ import {
 import {
   applyPreviewServerSnapshot,
   readThreadPreviewState,
+  rememberPreviewUrl,
   resetPreviewStateForTests,
 } from "~/previewStateStore";
 
-import { addBrowserSurface } from "./addBrowserSurface";
+import { addBrowserSurface, openRecentBrowserSurface } from "./addBrowserSurface";
 import { openPreviewSession } from "./openPreviewSession";
 
 const threadRef = {
@@ -58,6 +59,36 @@ afterEach(() => {
 });
 
 describe("openPreviewSession", () => {
+  it("reopens the last URL once and reuses its tab on later shortcut presses", async () => {
+    const url = "https://example.com/recent";
+    rememberPreviewUrl(threadRef, url);
+    const openPreview = vi.fn(async () =>
+      AsyncResult.success({
+        ...snapshot,
+        navStatus: { _tag: "Loading" as const, url, title: "" },
+      }),
+    );
+    const openRecent = () => openRecentBrowserSurface({ threadRef, openPreview });
+    await Promise.all([openRecent(), openRecent()]);
+    applyPreviewServerSnapshot(threadRef, {
+      ...snapshot,
+      tabId: "hidden",
+      runtime: "server",
+      reveal: false,
+    });
+    useRightPanelStore.getState().openBrowser(threadRef, "another-tab");
+    await openRecent();
+    expect(openPreview).toHaveBeenCalledTimes(1);
+    expect(openPreview).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: expect.objectContaining({ threadId: threadRef.threadId, url }),
+      }),
+    );
+    expect(
+      selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, threadRef)?.id,
+    ).toBe("browser:tab-1");
+  });
+
   it("duplicates a browser beside its source using its URL, profile, viewport and runtime", async () => {
     const source: PreviewSessionSnapshot = {
       ...snapshot,

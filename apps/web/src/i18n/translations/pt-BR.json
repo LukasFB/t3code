@@ -23434,5 +23434,17 @@
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " em cache"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
   "a9de1f058a7e1f55": ["Saída: ", ["tokens"]],
-  "eaf3beb8101eccd9": "Nenhuma opção selecionada"
+  "eaf3beb8101eccd9": "Nenhuma opção selecionada",
+  "e6be79f30894d7de": "Prévia: abrir a URL mais recente",
+  "667f4dca29b67bce": [
+    "Enter para velocidade padrão, ",
+    ["modifierLabel"],
+    " + Enter para a máxima"
+  ],
+  "3da7dea4433f6c94": "Oculte esses nomes neste dispositivo ao compartilhar a tela.",
+  "5c265f987ffb82b6": "Desfocar nomes de projetos e títulos de conversas",
+  "ad5625251cf56473": "Conversa: marcar como não lida",
+  "2ca34c1c298d51df": "Conversa: renomear",
+  "99f2821d66750b26": "Escolha como enviar mensagens de acompanhamento durante um turno.",
+  "b4e14e0a2368f2a2": "privacidade censurar compartilhar tela"
 }
