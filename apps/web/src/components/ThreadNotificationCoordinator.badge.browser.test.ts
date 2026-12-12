@@ -228,8 +228,8 @@ function setup() {
   state.mode = "notifications";
   state.inApp = false;
   state.settingsListeners.clear();
-  useUiStateStore.setState({ sidebarProjectScopeKeys: [] });
-  stack.defer(() => useUiStateStore.setState({ sidebarProjectScopeKeys: [] }));
+  useUiStateStore.setState({ sidebarProjectScopeKeys: null });
+  stack.defer(() => useUiStateStore.setState({ sidebarProjectScopeKeys: null }));
   registry.set(environmentIdsAtom, ["one", "two"]);
   state.shells.set("one", shell());
   state.shells.set("two", shell());
@@ -479,7 +479,7 @@ it("follows this tab's project filter without replaying suppressed alerts", asyn
   expect(titles()).toEqual([]);
   expect(state.sound).not.toHaveBeenCalled();
 
-  useUiStateStore.setState({ sidebarProjectScopeKeys: [] });
+  useUiStateStore.setState({ sidebarProjectScopeKeys: null });
   expect(titles()).toEqual([]);
 
   state.shells.set(

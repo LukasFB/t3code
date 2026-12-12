@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const SOUND_SECONDS = 0.6;
 
-const audio = { currentTime: 0, started: 0 };
+const audio = { currentTime: 0, started: 0, volumes: [] as number[] };
 
 class FakeAudioContext {
   state = "running";
@@ -16,10 +16,20 @@ class FakeAudioContext {
   decodeAudioData() {
     return Promise.resolve({ duration: SOUND_SECONDS });
   }
+  createGain() {
+    return {
+      gain: { value: 1 },
+      connect() {
+        audio.volumes.push(this.gain.value);
+      },
+      disconnect() {},
+    };
+  }
   createBufferSource() {
     return {
       buffer: null,
       connect() {},
+      disconnect() {},
       start() {
         audio.started += 1;
       },
@@ -37,6 +47,7 @@ beforeEach(() => {
   vi.resetModules();
   audio.currentTime = 0;
   audio.started = 0;
+  audio.volumes = [];
   vi.stubGlobal("AudioContext", FakeAudioContext);
   vi.stubGlobal(
     "fetch",
@@ -57,5 +68,6 @@ describe("playNotificationSound", () => {
     await playNotificationSound("input", () => true);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(audio.started).toBe(2);
+    expect(audio.volumes).toEqual([0.65, 0.65]);
   });
 });

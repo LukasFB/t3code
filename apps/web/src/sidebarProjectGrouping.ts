@@ -125,16 +125,19 @@ export function resolveSidebarProjectScopeKeys(input: {
 }
 
 export function resolveSidebarProjectScope(
-  input: Parameters<typeof resolveSidebarProjectScopeKeys>[0],
+  input: Omit<Parameters<typeof resolveSidebarProjectScopeKeys>[0], "keys"> & {
+    readonly keys: ReadonlyArray<string> | null;
+  },
 ) {
-  const projectScopeKeys = resolveSidebarProjectScopeKeys(input).filter(
-    (key) => !input.groups.some((group) => group.projectKey === key && group.archived),
-  );
+  const projectScopeKeys = resolveSidebarProjectScopeKeys({
+    ...input,
+    keys: input.keys ?? [],
+  }).filter((key) => !input.groups.some((group) => group.projectKey === key && group.archived));
   const projectGroups = pickableProjectGroups(input.groups).filter((group) =>
     projectScopeKeys.includes(group.projectKey),
   );
   const scopedProjectKeys =
-    projectGroups.length === 0
+    projectGroups.length === 0 && input.keys?.length !== 0
       ? null
       : new Set(
           projectGroups.flatMap((group) =>

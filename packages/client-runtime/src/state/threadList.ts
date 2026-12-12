@@ -213,9 +213,9 @@ export interface ThreadListPartition<T> {
   readonly nextSnoozeWakeAt: string | null;
 }
 
-export function partitionThreadList<T extends PartitionableThread>(
+export function groupThreadListBySection<T extends PartitionableThread>(
   input: PartitionThreadListInput<T>,
-): ThreadListPartition<T> {
+) {
   const visibleThreads = filterVisibleThreadListThreads(input.threads, {
     environmentId: input.environmentId,
     scopedProjectKeys: input.scopedProjectKeys,
@@ -270,11 +270,32 @@ export function partitionThreadList<T extends PartitionableThread>(
   }
 
   placePinnedGroups(pinned, active);
+  return {
+    visibleThreads,
+    pinnedThreads: pinned,
+    activeThreads: active,
+    workingThreads: working,
+    snoozedThreads: snoozed,
+    settledThreads: settled,
+  };
+}
+
+export function partitionThreadList<T extends PartitionableThread>(
+  input: PartitionThreadListInput<T>,
+): ThreadListPartition<T> {
+  const {
+    visibleThreads,
+    pinnedThreads: pinned,
+    activeThreads: active,
+    workingThreads: working,
+    snoozedThreads: snoozed,
+    settledThreads: settled,
+  } = groupThreadListBySection(input);
   const pinnedThreads = adjacentGroupMembers(sortPinnedThreadsByOrderKey(pinned));
   const activeThreads = adjacentGroupMembers(
     input.sortActiveBySend
       ? sortWorkingThreadsBySend(active)
-      : workingShelfEnabled
+      : input.workingShelfEnabled
         ? sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads)
         : sortActiveThreadsByOrderKey(active, undefined, visibleThreads),
     true,

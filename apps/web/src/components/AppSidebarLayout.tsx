@@ -25,6 +25,8 @@ import {
   resolveShortcutCommand,
   shortcutLabelForCommand,
 } from "../keybindings";
+import { useUiStateStore } from "../uiStateStore";
+import { useThreadSelectionStore } from "../threadSelectionStore";
 import { isEditableFocused } from "../lib/editableFocus";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { isTerminalFocused } from "../lib/terminalFocus";
@@ -230,14 +232,23 @@ const MODIFIER_KEYS = new Set(["Alt", "Control", "Meta", "Shift"]);
 // hold must survive whatever that re-renders.
 let heldUndoKey: string | null = null;
 
-// Undoes the thread actions in the sidebar's notice. Settings and Usage own
-// mod+z while open. Captured so mod+z reaches it before the composer's own
-// undo handler consumes the key.
-function registerThreadUndoCommands(
+// Capture lets the most recent sidebar action handle undo before an automatically refocused editor.
+function registerSidebarUndoCommands(
   router: AnyRouter,
   readSidebarVisible: () => boolean,
 ): () => void {
+  const isMac = isMacPlatform(navigator.platform);
   const threadSidebarShown = () => !isAppModalPage(router.state.location.pathname);
+  // Hovering the rail focuses its search field and can return focus to the composer afterwards.
+  let filterClaimsShortcut = false;
+  const releaseFilterShortcut = () => {
+    filterClaimsShortcut = false;
+  };
+  const unsubscribeFilter = useUiStateStore.subscribe((state, previous) => {
+    if (state.sidebarProjectFilterHistory === previous.sidebarProjectFilterHistory) return;
+    filterClaimsShortcut = state.sidebarProjectFilterHistory.length > 0;
+    if (filterClaimsShortcut) releaseThreadUndoShortcut();
+  });
   const unregister = registerCommands(
     {},
     {
@@ -254,6 +265,14 @@ function registerThreadUndoCommands(
         }
         // A modifier tapped mid-hold leaves the held key repeating.
         if (!MODIFIER_KEYS.has(event.key)) heldUndoKey = null;
+        const filterKey =
+          !event.isComposing &&
+          event.keyCode !== 229 &&
+          (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) &&
+          !event.altKey &&
+          !event.shiftKey &&
+          event.key.toLowerCase() === "z";
+        if (!filterKey && !MODIFIER_KEYS.has(event.key)) releaseFilterShortcut();
         const command = resolveShortcutCommand(
           event,
           appAtomRegistry.get(primaryServerKeybindingsAtom),
@@ -271,12 +290,32 @@ function registerThreadUndoCommands(
             }),
           },
         );
-        if (command !== "thread.undo") {
+        if (!filterKey && command !== "thread.undo") {
           if (!MODIFIER_KEYS.has(event.key)) releaseThreadUndoShortcut();
           return false;
         }
         if (isCommandPaletteOpen() || isModelPickerOpen()) return false;
-        if (!undoLatestThreadAction()) return false;
+        const searchOwnsUndo =
+          filterKey &&
+          event.target instanceof HTMLInputElement &&
+          event.target.hasAttribute("data-project-filter-search");
+        const filterUndone =
+          (searchOwnsUndo ||
+            (filterKey &&
+              readSidebarVisible() &&
+              (command !== "thread.undo" || !threadUndoClaimsShortcut()) &&
+              (filterClaimsShortcut || !isEditableFocused(event.target)) &&
+              !isTerminalFocused() &&
+              !isPreviewFocused() &&
+              !document.querySelector(
+                '[role="dialog"]:not([data-closed]), [role="alertdialog"]:not([data-closed]), dialog[open]',
+              ))) &&
+          useUiStateStore.getState().undoSidebarProjectFilter();
+        if (filterUndone) {
+          useThreadSelectionStore.getState().clearSelection();
+        } else if (!searchOwnsUndo && (command !== "thread.undo" || !undoLatestThreadAction())) {
+          return false;
+        }
         heldUndoKey = event.code;
         event.preventDefault();
         event.stopPropagation();
@@ -286,12 +325,16 @@ function registerThreadUndoCommands(
   );
   // Pastes from a menu, dictation and drops edit text without a keypress.
   const onInput = () => {
+    releaseFilterShortcut();
     if (threadSidebarShown()) releaseThreadUndoShortcut();
   };
   window.addEventListener("input", onInput, true);
+  window.addEventListener("pointerdown", releaseFilterShortcut, true);
   return () => {
     unregister();
+    unsubscribeFilter();
     window.removeEventListener("input", onInput, true);
+    window.removeEventListener("pointerdown", releaseFilterShortcut, true);
   };
 }
 
@@ -303,7 +346,7 @@ function registerAppShellCommands(router: AnyRouter, shellElement: Element): () 
     shellElement.closest('[data-slot="sidebar-wrapper"]')?.getAttribute("data-sidebar-state") ===
     "expanded";
   const disposers = [
-    registerThreadUndoCommands(router, readSidebarVisible),
+    registerSidebarUndoCommands(router, readSidebarVisible),
     registerNavigationHistoryCommands(router),
     registerWorkspaceFocusCommands(router),
     registerPullRequestsEscapeCommand(router),

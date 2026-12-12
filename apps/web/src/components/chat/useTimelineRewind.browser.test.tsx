@@ -54,6 +54,7 @@ function ForkButton({ onFinished }: { onFinished: () => void }) {
     promptRef: { current: "" },
     composerRef: { current: null },
     composerDraftTarget: routeThreadRef,
+    copyForkWorkspace: async () => {},
     setThreadError: () => {},
   });
   return (

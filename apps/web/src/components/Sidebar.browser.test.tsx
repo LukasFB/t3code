@@ -29,7 +29,7 @@ import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { cdp, page, userEvent } from "vite-plus/test/browser";
 import { useState } from "react";
 
 import { act, fakeTimers, render, stubGlobal } from "../../test/render";
@@ -303,7 +303,7 @@ describe("sidebar render isolation", () => {
     expect(jumpLabelsSince(beforeRelease)).toEqual([]);
   });
 
-  it("virtualizes a large projects menu, isolates thread rows, and defers offscreen and flyby favicons", async () => {
+  it("virtualizes project search, isolates thread rows, and defers offscreen and flyby favicons", async () => {
     using stack = new DisposableStack();
     const style = document.createElement("style");
     style.textContent = appCss;
@@ -315,7 +315,7 @@ describe("sidebar render isolation", () => {
     __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarProjectSortOrder: "manual" });
 
     const previousScopeKeys = useUiStateStore.getState().sidebarProjectScopeKeys;
-    useUiStateStore.getState().setSidebarProjectScopeKeys([]);
+    useUiStateStore.getState().setSidebarProjectScopeKeys(null);
     stack.defer(() => useUiStateStore.getState().setSidebarProjectScopeKeys(previousScopeKeys));
 
     const projects = Array.from({ length: 120 }, (_, index) =>
@@ -372,9 +372,11 @@ describe("sidebar render isolation", () => {
 
     const rowRenders = () => vi.mocked(SortableThreadRow).mock.calls.length;
     const beforeOpen = rowRenders();
-    await userEvent.click(screen.getByRole("combobox", { name: "Projects", exact: true }));
-    const searchInput = page.getByPlaceholder("Search projects...");
-    await expect.element(searchInput).toBeVisible();
+    const rail = screen.getByRole("complementary", { name: "Projects" });
+    await userEvent.hover(rail);
+    const searchInput = rail.getByRole("combobox", { name: "Search projects" });
+    await expect.element(searchInput).toHaveFocus();
+    await searchInput.fill("project-");
 
     await vi.waitFor(() => {
       const items = document.querySelectorAll('[data-slot="combobox-item"]');
@@ -382,16 +384,16 @@ describe("sidebar render isolation", () => {
       expect(items.length).toBeLessThan(35);
       expect(requestedMenuProjectCwds().size).toBeGreaterThan(0);
     });
-    expect(rowRenders() - beforeOpen, "opening Projects menu re-rendered thread rows").toBe(0);
+    expect(rowRenders() - beforeOpen, "searching the project rail re-rendered thread rows").toBe(0);
 
     const mountedOnOpen = document.querySelectorAll('[data-slot="combobox-item"]');
-    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("122");
+    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("120");
     expect(requestedMenuProjectCwds().size).toBeLessThan(mountedOnOpen.length);
 
     // Highlight an early option via keyboard before manually scrolling far away;
     // aria-activedescendant must keep resolving to that same mounted option.
     const searchInputEl = searchInput.element() as HTMLInputElement;
-    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{ArrowDown}{Home}");
     let activeIdBeforeScroll = "";
     await vi.waitFor(() => {
       const activeId = searchInputEl.getAttribute("aria-activedescendant");
@@ -432,37 +434,27 @@ describe("sidebar render isolation", () => {
       ),
     ).toBe(false);
 
-    // Search stays isolated from thread rows, commits via Enter, and deep reopen skips row 0..5.
+    // The rail stays mounted, including after a selection hides all threads.
     const beforeSearch = rowRenders();
-    await userEvent.type(searchInput, "project-095");
+    await searchInput.fill("project-095");
     await expect.element(page.getByText("project-095")).toBeVisible();
     expect(rowRenders() - beforeSearch, "searching projects re-rendered thread rows").toBe(0);
     await userEvent.keyboard("{Enter}");
-    await expect.element(searchInput).not.toBeInTheDocument();
+    await expect.element(searchInput).toHaveValue("");
     expect(useUiStateStore.getState().sidebarProjectScopeKeys).toEqual([
       "local:/projects/project-095",
     ]);
 
-    vi.mocked(projectFaviconUrlAtom).mockClear();
-    await userEvent.click(screen.getByRole("combobox", { name: "Projects: project-095" }));
-    const reopenedSearch = page.getByPlaceholder("Search projects...");
-    await expect.element(page.getByText("project-095")).toBeVisible();
-    await vi.waitFor(() => expect(requestedMenuProjectCwds().size).toBeGreaterThan(0));
-    expect(requestedMenuProjectCwds().has("/projects/project-002")).toBe(false);
-
-    await userEvent.type(reopenedSearch, "project-001");
-    await expect.element(page.getByText("project-001")).toBeVisible();
-    await userEvent.clear(reopenedSearch);
-    await expect.element(page.getByText("project-095")).toBeVisible();
-
-    await userEvent.keyboard("{ArrowDown}{Shift>}{Enter}{/Shift}");
+    await searchInput.fill("project-096");
+    await expect.element(rail.getByRole("option", { name: "project-096" })).toBeVisible();
+    await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
     await vi.waitFor(() =>
       expect(useUiStateStore.getState().sidebarProjectScopeKeys).toEqual([
         "local:/projects/project-095",
         "local:/projects/project-096",
       ]),
     );
-    await expect.element(reopenedSearch).toBeVisible();
+    await expect.element(searchInput).toBeVisible();
   });
 
   it("only re-renders affected thread rows when switching threads", async () => {
@@ -1364,4 +1356,177 @@ describe("sidebar thread group collapse", () => {
     await expect.element(heading("snoozed")).toHaveAttribute("aria-expanded", "true");
     expect(heading("active").getAttribute("aria-expanded")).toBe("true");
   });
+});
+
+it("toggles the sidebar project filter when a thread's project icon is clicked", async () => {
+  using stack = new DisposableStack();
+  const { sidebarProjectScopeKeys, setSidebarProjectScopeKeys } = useUiStateStore.getState();
+  stack.defer(() => setSidebarProjectScopeKeys(sidebarProjectScopeKeys));
+  const changedAt = "2026-01-01T00:00:00.000Z";
+  const projects = [
+    project("first"),
+    project("second"),
+    project("third"),
+    project("empty"),
+    project("settled-only"),
+    project("pinned-only"),
+    project("snoozed-only"),
+    { ...project("favorite"), pinnedAt: changedAt },
+  ];
+  vi.mocked(useProjects).mockReturnValue(projects);
+  vi.mocked(useServerConfigs).mockReturnValue(
+    new Map([
+      [
+        projects[0]!.environmentId,
+        { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig,
+      ],
+    ]),
+  );
+  vi.mocked(useQuietThreadShells).mockReturnValue([
+    ...projects.slice(0, 3).map((p, index) => threadShell(p.id, index)),
+    { ...threadShell(projects[4]!.id, 4), settledOverride: "settled", settledAt: changedAt },
+    { ...threadShell(projects[5]!.id, 5), pinnedAt: changedAt },
+    {
+      ...threadShell(projects[6]!.id, 6),
+      snoozedAt: changedAt,
+      snoozedUntil: "2099-01-01T00:00:00.000Z",
+    },
+  ]);
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+
+  await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Filter by first", exact: true }));
+  await expect.element(screen.getByText("Thread 0", { exact: true }).first()).toBeVisible();
+  await expect.element(screen.getByText("Thread 1", { exact: true })).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Filter by first", exact: true }));
+  await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "Filter by first", exact: true }));
+  const rail = screen.getByRole("complementary", { name: "Projects" });
+  await userEvent.click(rail.getByRole("option", { name: "second" }), { modifiers: ["Shift"] });
+  await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
+  await expect.element(screen.getByText("Thread 2", { exact: true })).not.toBeInTheDocument();
+
+  const toggle = rail.getByRole("button", { name: "Project filter" });
+  await toggle.click();
+  await expect.element(screen.getByText("Thread 2", { exact: true }).first()).toBeVisible();
+  await toggle.click();
+  await expect.element(screen.getByText("Thread 2", { exact: true })).not.toBeInTheDocument();
+  await expect
+    .element(rail.getByRole("option", { name: "first" }))
+    .toHaveAttribute("aria-selected", "true");
+  await expect
+    .element(rail.getByRole("option", { name: "second" }))
+    .toHaveAttribute("aria-selected", "true");
+
+  const search = rail.getByRole("combobox", { name: "Search projects" });
+  await expect.element(rail.getByRole("option", { name: "favorite" })).toBeVisible();
+  await expect.element(rail.getByRole("option", { name: "snoozed-only" })).toBeInTheDocument();
+  for (const name of ["empty", "settled-only", "pinned-only"]) {
+    await expect.element(rail.getByRole("option", { name })).not.toBeInTheDocument();
+    await search.fill(name);
+    await expect.element(rail.getByRole("option", { name })).toBeVisible();
+    await search.fill("");
+  }
+  await search.fill("third");
+  await expect.element(rail.getByRole("option")).toHaveLength(1);
+  await userEvent.keyboard("{Enter}");
+  await expect.element(screen.getByText("Thread 2", { exact: true }).first()).toBeVisible();
+  await expect.element(screen.getByText("Thread 1", { exact: true })).not.toBeInTheDocument();
+  await userEvent.click(toggle, { button: "right" });
+  await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
+  const first = rail.getByRole("option", { name: "first", exact: true });
+  const second = rail.getByRole("option", { name: "second", exact: true });
+  await userEvent.click(first, { button: "right" });
+  await expect.element(screen.getByText("Thread 0", { exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Thread 2", { exact: true }).first()).toBeVisible();
+  expect(useUiStateStore.getState().sidebarProjectScopeKeys).toHaveLength(projects.length - 1);
+  await userEvent.click(first, { button: "right" });
+  await expect.element(first).toHaveAttribute("aria-selected", "false");
+  await userEvent.click(second, { button: "right" });
+  await expect.element(screen.getByText("Thread 1", { exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Thread 2", { exact: true }).first()).toBeVisible();
+  await second.click();
+  await userEvent.click(second, { button: "right" });
+  await expect.element(screen.getByRole("button", { name: "Show all projects" })).toBeVisible();
+  await expect.element(screen.getByText("Thread 2", { exact: true })).not.toBeInTheDocument();
+  await toggle.click();
+  await userEvent.click(first, { button: "right" });
+  await expect.element(screen.getByText("Thread 0", { exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Thread 1", { exact: true }).first()).toBeVisible();
+});
+
+it("reorders project icons without selecting them or shifting thread titles on hover", async () => {
+  await using _viewport = await useDesktopViewport();
+  using stack = new DisposableStack();
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  stack.defer(() => style.remove());
+  const storageKey = "t3code:sidebar-project-rail-order";
+  const previous = localStorage.getItem(storageKey);
+  stack.defer(() =>
+    previous === null
+      ? localStorage.removeItem(storageKey)
+      : localStorage.setItem(storageKey, previous),
+  );
+  const projects = [project("first"), project("second"), project("third")];
+  vi.mocked(useProjects).mockReturnValue(projects);
+  vi.mocked(useQuietThreadShells).mockReturnValue(
+    projects.map((p, index) => threadShell(p.id, index)),
+  );
+  await using screen = await render(
+    <SidebarProvider>
+      <div className="flex h-screen w-80 flex-col">
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </div>
+    </SidebarProvider>,
+  );
+  const rail = screen.getByRole("complementary", { name: "Projects" });
+  const title = screen.getByText("Thread 0", { exact: true }).first();
+  const before = title.element().getBoundingClientRect().left;
+  const initialSelection = useUiStateStore.getState().sidebarProjectScopeKeys;
+  const first = rail.getByRole("option", { name: "first" });
+  const last = rail.getByRole("option", { name: "third" });
+  await userEvent.hover(first);
+  await expect.element(rail).toHaveAttribute("data-expanded", "true");
+  expect(title.element().getBoundingClientRect().left).toBe(before);
+  await Promise.all(
+    rail
+      .element()
+      .getAnimations()
+      .map((animation) => animation.finished),
+  );
+  const a = first.element().getBoundingClientRect();
+  const b = last.element().getBoundingClientRect();
+  const frame = window.frameElement?.getBoundingClientRect();
+  const mouse = (type: "mousePressed" | "mouseMoved" | "mouseReleased", y: number) =>
+    cdp().send("Input.dispatchMouseEvent", {
+      type,
+      x: (frame?.left ?? 0) + a.left + 16,
+      y: (frame?.top ?? 0) + y,
+      button: "left",
+      buttons: type === "mouseReleased" ? 0 : 1,
+      clickCount: 1,
+    });
+  const top = a.top + a.height / 2;
+  const bottom = b.top + b.height / 2;
+  await mouse("mousePressed", top);
+  await mouse("mouseMoved", top + 8);
+  await mouse("mouseMoved", bottom);
+  await mouse("mouseReleased", bottom);
+  const labels = () =>
+    [...rail.element().querySelectorAll('[role="option"]')].map((row) =>
+      row.getAttribute("aria-label"),
+    );
+  await vi.waitFor(() =>
+    expect(labels()).toEqual(["All projects", "second", "third", "first", "Add project"]),
+  );
+  expect(JSON.parse(localStorage.getItem(storageKey)!)).toHaveLength(3);
+  expect(useUiStateStore.getState().sidebarProjectScopeKeys).toEqual(initialSelection);
 });

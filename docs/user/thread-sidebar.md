@@ -33,6 +33,8 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 
 ## Sidebar layout and organization
 
+On web and desktop, click a project icon at the left of the thread list to filter it. Hold Shift while clicking to add or remove a project. Right-click a project to remove it from the current filter. From **All projects**, this selects every other available project. Choose **All projects** to reset the filter. Press **⌘Z** on macOS or **Ctrl+Z** on Windows and Linux to undo your last filter change, even while typing in the project search. The search text stays in place. Press it again to step back through earlier selections, pauses, and resets. The rail shows projects with threads in Active, Working, or Snoozed. Pin a project to keep its icon visible even when it has no threads. Hover over the icons and start typing to search all available projects. Drag an icon to change its position on this device. The filter button at the bottom pauses the filter and restores the same selection when you click it again.
+
 - **Resize or hide** (web/desktop): Drag the sidebar's right edge past its minimum width to hide it; hover the left window edge and click or drag the handle to bring it back.
 - **Drop files onto a thread** (web/desktop): Drag files from your computer onto any thread row to open it and attach them to its composer.
 - **Pin and reorder**: Pin a thread from its menu or drag threads between **Pinned**, **Active**, and **Settled** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices (requires an up-to-date server).
@@ -90,7 +92,7 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web, deskt
 
 ### Snooze options
 
-Customize presets in **Settings → Threads → Snooze options** (durations like `3 hours` or times like `9:00 PM tomorrow`), or pick **Snooze → Custom…** for an exact date/time or duration. **Snooze → Indefinitely** keeps a thread snoozed until you wake it (it still wakes early on approvals, questions, errors, or new messages). Choose **Wake thread** to bring a thread back early.
+Customize presets in **Settings → Threads → Snooze options** (durations like `3 hours` or times like `9:00 PM tomorrow`), or pick **Snooze → Custom…** for an exact date/time or duration. **Indefinitely** keeps the thread under **Snoozed** without a timer. In this custom frontend, choose **Waiting for external** to park it in a separate section instead. The standard frontend and mobile show both choices under **Snoozed**. Approvals, questions, errors, or new messages can wake either kind of thread. Choose **Wake thread** to bring a thread back early.
 
 ## Link a pull request
 

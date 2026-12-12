@@ -100,7 +100,7 @@ describe("new thread commands", () => {
       resolveEnvironmentLabel: () => null,
     })[0]!.projectKey;
     useUiStateStore.setState({ sidebarProjectScopeKeys: [idleKey] });
-    stack.defer(() => useUiStateStore.setState({ sidebarProjectScopeKeys: [] }));
+    stack.defer(() => useUiStateStore.setState({ sidebarProjectScopeKeys: null }));
 
     register.mock.calls[0]![0]["chat.new"]!({
       preventDefault: vi.fn(),

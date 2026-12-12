@@ -209,11 +209,27 @@ const WEEKDAY_INDEX = {
   saturday: 6,
 } as const;
 
-/** A wake so far out it never comes; the thread stays snoozed until woken by hand. */
-const INDEFINITE_SNOOZE_UNTIL = "9999-12-31T23:59:59.000Z";
+const INDEFINITE_SNOOZE_MS = Date.parse("9999-12-31T23:59:59.000Z");
+
+// Older clients interpret this entire second as indefinite. Persist the category in its
+// milliseconds so a snooze, undo, or wake replaces the category atomically on every client.
+// These IDs are stored on existing servers. Keep them stable and within 0–999.
+export const IndefiniteSnoozeCategory = { Standard: 0, WaitingForExternal: 1 } as const;
+type IndefiniteSnoozeCategory =
+  (typeof IndefiniteSnoozeCategory)[keyof typeof IndefiniteSnoozeCategory];
+
+export function indefiniteSnoozeUntil(category: IndefiniteSnoozeCategory): string {
+  return new Date(INDEFINITE_SNOOZE_MS + category).toISOString();
+}
+
+export function indefiniteSnoozeCategory(snoozedUntil: string | null | undefined): number | null {
+  if (snoozedUntil == null) return null;
+  const offset = Date.parse(snoozedUntil) - INDEFINITE_SNOOZE_MS;
+  return offset >= 0 && offset < 1_000 ? offset : null;
+}
 
 export function isIndefiniteSnooze(snoozedUntil: string): boolean {
-  return Date.parse(snoozedUntil) >= Date.parse(INDEFINITE_SNOOZE_UNTIL);
+  return Date.parse(snoozedUntil) >= INDEFINITE_SNOOZE_MS;
 }
 
 export interface SnoozePreset {
@@ -392,7 +408,7 @@ export function resolveSnoozePresets(
         id: "indefinite",
         label: resolve(msg({ context: "snooze until woken by hand" })`Indefinitely`),
         whenLabel: "",
-        snoozedUntil: INDEFINITE_SNOOZE_UNTIL,
+        snoozedUntil: indefiniteSnoozeUntil(IndefiniteSnoozeCategory.Standard),
       })
   );
 }

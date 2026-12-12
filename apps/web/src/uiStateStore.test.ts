@@ -10,13 +10,15 @@ import {
   persistState,
   reorderProjects,
   type UiState,
+  useUiStateStore,
 } from "./uiStateStore";
 
 function makeUiState(overrides: Partial<UiState> = {}): UiState {
   return {
     projectExpandedById: {},
     projectOrder: [],
-    sidebarProjectScopeKeys: [],
+    sidebarProjectScopeKeys: null,
+    sidebarProjectFilterPaused: false,
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -47,6 +49,43 @@ describe("uiStateStore pure functions", () => {
 
     expect(next.threadLastVisitedAtById[threadId]).toBe("2026-02-25T12:29:59.999Z");
     expect(markThreadUnread(next, threadId, null)).toBe(next);
+  });
+
+  it("undoes explicit filter changes one at a time, including pause and empty selection", () => {
+    const initial = useUiStateStore.getState();
+    using _restore = { [Symbol.dispose]: () => useUiStateStore.setState(initial, true) };
+    const {
+      setSidebarProjectScopeKeys: select,
+      setSidebarProjectFilterPaused: pause,
+      undoSidebarProjectFilter: undo,
+    } = initial;
+    useUiStateStore.setState({
+      sidebarProjectScopeKeys: null,
+      sidebarProjectFilterPaused: false,
+      sidebarProjectFilterHistory: [],
+    });
+    select(["one", "two"]);
+    pause(true);
+    select([]);
+    select([]);
+    select(null);
+    const expected = [
+      [[], false],
+      [["one", "two"], true],
+      [["one", "two"], false],
+      [null, false],
+    ];
+    for (const [keys, paused] of expected) {
+      expect(undo()).toBe(true);
+      expect(useUiStateStore.getState()).toMatchObject({
+        sidebarProjectScopeKeys: keys,
+        sidebarProjectFilterPaused: paused,
+      });
+    }
+    expect(undo()).toBe(false);
+    select(["one"]);
+    select(null, "automatic");
+    expect(undo()).toBe(false);
   });
 
   it("moves grouped project members together", () => {
@@ -86,7 +125,8 @@ describe("parsePersistedState", () => {
         "environment:thread-1": "2026-02-25T12:35:00.000Z",
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
-      sidebarProjectScopeKeys: [],
+      sidebarProjectScopeKeys: null,
+      sidebarProjectFilterPaused: false,
       pullRequestMergeMethod: "merge",
     });
   });
@@ -125,6 +165,13 @@ describe("uiStateStore persistence", () => {
     vi.unstubAllGlobals();
   });
 
+  it("restores an explicitly empty filter while legacy empty keys still mean all projects", () => {
+    expect(parsePersistedState({ sidebarProjectScopeKeys: [] }).sidebarProjectScopeKeys).toBeNull();
+    persistState(makeUiState({ sidebarProjectScopeKeys: [] }));
+    const saved = JSON.parse(localStorageStub.getItem(PERSISTED_STATE_KEY)!);
+    expect(parsePersistedState(saved).sidebarProjectScopeKeys).toEqual([]);
+  });
+
   it("persists raw UI preferences including thread visit markers", () => {
     const state = makeUiState({
       projectExpandedById: {
@@ -152,6 +199,7 @@ describe("uiStateStore persistence", () => {
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
+      sidebarProjectFilterPaused: false,
       sidebarProjectScopeKey: null,
       pullRequestMergeMethod: "merge",
     });

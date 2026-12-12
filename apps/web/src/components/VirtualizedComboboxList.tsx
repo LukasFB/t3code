@@ -132,6 +132,7 @@ export interface VirtualizedComboboxListProps {
   readonly extraData?: unknown;
   /** Estimated row height in px used for first-frame sizing before measurement. */
   readonly estimatedItemSize?: number;
+  readonly fillHeight?: boolean;
   /** Index to bring into view on open when reopening with a deep selection. */
   readonly initialSelectedIndex?: number;
   /** Current search query; transitions reset scroll to top while filtering. */
@@ -156,6 +157,7 @@ function VirtualizedComboboxListInner({
   renderItem,
   extraData,
   estimatedItemSize = DEFAULT_ESTIMATED_ITEM_SIZE,
+  fillHeight = false,
   initialSelectedIndex,
   searchQuery,
   "aria-multiselectable": ariaMultiselectable,
@@ -236,7 +238,7 @@ function VirtualizedComboboxListInner({
   return (
     <div
       className="relative flex min-h-0 w-full flex-initial flex-col overflow-hidden"
-      style={{ height: layoutState.height ?? estimatedHeight }}
+      style={{ height: fillHeight ? "100%" : (layoutState.height ?? estimatedHeight) }}
     >
       <ComboboxListVirtualized
         flush
@@ -262,7 +264,9 @@ function VirtualizedComboboxListInner({
           contentContainerClassName={layoutState.overflows ? "ps-1 pe-0" : "px-1"}
           className={cn(
             "min-h-0 h-full overflow-x-hidden overscroll-y-contain [&::-webkit-scrollbar-track]:my-1",
-            layoutState.overflows && "scrollbar-gutter-stable",
+            fillHeight
+              ? "[scrollbar-width:none]"
+              : layoutState.overflows && "scrollbar-gutter-stable",
             getVirtualizedScrollFadeClassName({
               top: layoutState.topFade,
               bottom: layoutState.bottomFade,

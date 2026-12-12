@@ -153,7 +153,7 @@ it("shares recent searches across tabs and keeps them for the session when stora
   await expect.element(recent).not.toBeInTheDocument();
 });
 
-it("widens the header icon buttons' touch targets without covering each other", async () => {
+it("widens the New thread touch target without covering search", async () => {
   const touch = async (enabled: boolean) => {
     await cdp().send("Emulation.setTouchEmulationEnabled", { enabled, maxTouchPoints: 1 });
   };
@@ -161,13 +161,11 @@ it("widens the header icon buttons' touch targets without covering each other", 
   await using _touch = { [Symbol.asyncDispose]: () => touch(false) };
   const { app } = await openSearchApp();
   await using _app = app;
-  const projectsLocator = page.getByRole("combobox", { name: "Projects" });
-  await expect.element(projectsLocator).toBeVisible();
-  const projects = projectsLocator.element();
+  const search = page.getByRole("combobox", { name: "Search threads" }).element();
   const newThread = page.getByRole("button", { name: "New thread" }).element();
   const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("button");
   const box = newThread.getBoundingClientRect();
   expect(hit(box.left + box.width / 2, box.bottom + 8)).toBe(newThread);
-  const edge = projects.getBoundingClientRect();
-  expect(hit(edge.right - 2, edge.top + edge.height / 2)).toBe(projects);
+  const edge = search.getBoundingClientRect();
+  expect(document.elementFromPoint(edge.right - 2, edge.top + edge.height / 2)).toBe(search);
 });

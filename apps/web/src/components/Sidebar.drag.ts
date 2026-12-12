@@ -1,6 +1,7 @@
 import { closestCenter, type CollisionDetection, type Modifier } from "@dnd-kit/core";
 import type { SortingStrategy } from "@dnd-kit/sortable";
 import {
+  isSnoozedSection,
   resolveSidebarDropTarget,
   sidebarListItemId,
   sidebarMarkerId,
@@ -28,6 +29,7 @@ const isShelfHeader = (item: SidebarListItem | undefined) =>
   item?.kind === "marker" &&
   (item.marker === "working-header" ||
     item.marker === "snoozed-header" ||
+    item.marker === "waiting-header" ||
     item.marker === "settled-header");
 
 const endsSection = (item: SidebarListItem) =>
@@ -154,7 +156,7 @@ export function createSidebarCollisionDetection(
       // The divider itself is a slot on the far side of the source.
       const firstActive = divider + (source.section === "pinned" ? 0 : 1);
       const from = section === "pinned" ? 0 : firstActive;
-      const fromShelf = source.section === "settled" || source.section === "snoozed";
+      const fromShelf = source.section === "settled" || isSnoozedSection(source.section);
       const to = section === "pinned" ? firstActive : shelf + (fromShelf ? 1 : 0);
       if (section === "pinned" || (shelfTop !== undefined && pointer.y < shelfTop)) {
         const y = collisionRect.top + collisionRect.height / 2;
@@ -185,6 +187,7 @@ export function createSidebarSortingStrategy(input: {
   settledVisibleCount?: number;
   routeThreadKey?: string | null;
   snoozedThreadCount?: number;
+  waitingThreadCount?: number;
   cardHeight?: number;
   slimHeight?: number;
 }): SortingStrategy {
@@ -213,6 +216,7 @@ export function createSidebarSortingStrategy(input: {
       active: [],
       working: [],
       snoozed: [],
+      waiting: [],
       settled: [],
     };
     let cardHeight = input.cardHeight;
@@ -300,13 +304,19 @@ export function createSidebarSortingStrategy(input: {
       marker("working-header");
       projected.push(...groups.working);
     }
-    if (
-      groups.snoozed.length > 0 ||
-      ((active.section !== "snoozed" || (input.snoozedThreadCount ?? 0) > 1) &&
-        items.some((item) => item.kind === "marker" && item.marker === "snoozed-header"))
-    ) {
-      marker("snoozed-header");
-      projected.push(...groups.snoozed);
+    for (const [name, count] of [
+      ["snoozed", input.snoozedThreadCount],
+      ["waiting", input.waitingThreadCount],
+    ] as const) {
+      const header = `${name}-header` as const;
+      if (
+        groups[name].length > 0 ||
+        ((active.section !== name || (count ?? 0) > 1) &&
+          items.some((item) => item.kind === "marker" && item.marker === header))
+      ) {
+        marker(header);
+        projected.push(...groups[name]);
+      }
     }
     marker("settled-header");
     section("settled");

@@ -44,6 +44,7 @@ import type { ChatShortcutCommands } from "./useChatShortcuts";
 import { canMarkLatestRunUnread } from "../threadActionMenu.logic";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR } from "./composerFocusRedirect";
+import { isWaitingForExternal, WAITING_FOR_EXTERNAL } from "../Sidebar.snooze";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { type SetStateAction, useRef, useState } from "react";
@@ -687,9 +688,11 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       <ThreadStatusLine
         icon={<AlarmClockIcon />}
         label={
-          snoozeWake
-            ? gt`Snoozed, ${{ remaining: snoozeWake }} left`
-            : gt({ context: "thread status" })`Snoozed`
+          isWaitingForExternal(snoozedUntil)
+            ? messages(WAITING_FOR_EXTERNAL)
+            : snoozeWake
+              ? gt`Snoozed, ${{ remaining: snoozeWake }} left`
+              : gt({ context: "thread status" })`Snoozed`
         }
         clockMinute={nowMinute}
         actionLabel={isUnsnoozing ? gt`Waking...` : gt`Wake now`}

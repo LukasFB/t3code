@@ -354,6 +354,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                 onFocus={() => setCompactSearchOpen(true)}
                 placeholder={gt`Search`}
                 aria-label={gt`Search settings`}
+                data-settings-search=""
                 role="combobox"
                 aria-autocomplete="list"
                 aria-expanded={isSearching && hasResults}
