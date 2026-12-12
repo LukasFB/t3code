@@ -34,6 +34,7 @@ import { ProjectFavicon } from "../ProjectFavicon";
 import { ProjectPinButton, isProjectPinShortcut } from "../ProjectPinButton";
 import {
   ADD_PROJECT_SCOPE_ITEM_VALUE,
+  animateSidebarLayoutChanges,
   filterSidebarProjectScopeItems,
   orderItemsByPreferredIds,
 } from "../Sidebar.logic";
@@ -55,10 +56,14 @@ function SortableProjectIcon({
   children: ReactNode;
   className?: string;
 }) {
-  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id });
+  const { setNodeRef, listeners, transform, transition, isDragging, isSorting } = useSortable({
+    id,
+    animateLayoutChanges: animateSidebarLayoutChanges,
+  });
   return (
     <div
       ref={setNodeRef}
+      data-sorting={isSorting || undefined}
       onPointerDownCapture={(event) => {
         if (!(event.target instanceof Element && event.target.closest("button"))) {
           listeners?.onPointerDown?.(event);
@@ -222,6 +227,8 @@ export function SidebarProjectRail(props: {
         suppressSelection.current = false;
         if (event.key === "Escape") {
           event.preventDefault();
+          // Let dnd-kit's document listener cancel the drag before dismissing the rail.
+          if (event.currentTarget.querySelector("[data-sorting]")) return;
           event.stopPropagation();
           dismiss();
         } else setExpanded(true);
@@ -286,7 +293,8 @@ export function SidebarProjectRail(props: {
             }}
           />
         </label>
-        <div className="min-h-0 flex-1 overflow-hidden">
+        {/* LegendList's paint containment clips both the dragged row and the rows it displaces. */}
+        <div className="min-h-0 flex-1 overflow-hidden [&_div:has(>[data-sorting])]:contain-none!">
           <ComboboxEmpty>
             <T>No matching projects.</T>
           </ComboboxEmpty>
